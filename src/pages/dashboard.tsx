@@ -24,17 +24,6 @@ const DashboardContent = () => {
   const [showGrid, setShowGrid] = useState(false);
   const [showStoryRing, setShowStoryRing] = useState(false);
   const [showStoryMeasure, setShowStoryMeasure] = useState(false);
-  const [shortcutHud, setShortcutHud] = useState<{ keycap: string; label: string; color: string } | null>(null);
-
-  const flashShortcutHud = useCallback((keycap: string, label: string, color: string) => {
-    setShortcutHud({ keycap, label, color });
-  }, []);
-
-  useEffect(() => {
-    if (!shortcutHud) return;
-    const t = window.setTimeout(() => setShortcutHud(null), 2400);
-    return () => window.clearTimeout(t);
-  }, [shortcutHud]);
   const [quickLayersState, setQuickLayersState] = useState({ parcelles: false, risques: false });
 
   useEffect(() => {
@@ -63,7 +52,6 @@ const DashboardContent = () => {
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'k')) {
         e.preventDefault();
         e.stopPropagation();
-        flashShortcutHud('Ctrl+F', 'Search Location', '#6366f1');
         window.dispatchEvent(new CustomEvent('caelus:focusSearch'));
         return;
       }
@@ -78,47 +66,34 @@ const DashboardContent = () => {
       switch (e.key.toLowerCase()) {
         case 'm':
           if (isStoryOpen) {
-            setShowStoryMeasure((prev) => {
-              flashShortcutHud('M', !prev ? '1.60 km Ruler ON' : 'Ruler OFF', '#f59e0b');
-              return !prev;
-            });
+            setShowStoryMeasure((prev) => !prev);
           } else {
             setShowRulerTool((prev) => {
               const next = !prev;
               if (next) setShowBufferZone(false);
-              flashShortcutHud('M', next ? 'Ruler Tool ON' : 'Ruler Tool OFF', '#f59e0b');
               return next;
             });
           }
           break;
         case 'b':
           if (isStoryOpen) {
-            setShowStoryRing((prev) => {
-              flashShortcutHud('B', !prev ? '1 km Buffer ON' : 'Buffer OFF', '#10b981');
-              return !prev;
-            });
+            setShowStoryRing((prev) => !prev);
           } else {
             setShowBufferZone((prev) => {
               const next = !prev;
               if (next) setShowRulerTool(false);
-              flashShortcutHud('B', next ? 'Buffer Zone ON' : 'Buffer Zone OFF', '#10b981');
               return next;
             });
           }
           break;
         case 'g':
-          setShowGrid((prev) => {
-            flashShortcutHud('G', !prev ? 'Metric Grid ON' : 'Metric Grid OFF', '#3b82f6');
-            return !prev;
-          });
+          setShowGrid((prev) => !prev);
           break;
         case 'f':
-          flashShortcutHud('F', 'Fullscreen', '#06b6d4');
           handleToggleFullscreen();
           break;
         case '/':
           e.preventDefault();
-          flashShortcutHud('/', 'Search Location', '#6366f1');
           window.dispatchEvent(new CustomEvent('caelus:focusSearch'));
           break;
       }
@@ -126,7 +101,7 @@ const DashboardContent = () => {
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [handleToggleFullscreen, isStoryOpen, flashShortcutHud]);
+  }, [handleToggleFullscreen, isStoryOpen]);
 
   // Pure Metric Grid overlay on MapLibre (controlled solely by showGrid / G)
   useEffect(() => {
@@ -934,57 +909,6 @@ const DashboardContent = () => {
         }>
           <MapComponent {...mapComponentProps} />
 
-          {/* Live Shortcut Keycap HUD Toast above Dock */}
-          {shortcutHud && (
-            <Box
-              sx={{
-                position: 'absolute',
-                bottom: 108,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 1100,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 1,
-                px: 1.75,
-                py: 0.7,
-                borderRadius: '999px',
-                backgroundColor: 'rgba(15, 23, 42, 0.92)',
-                backdropFilter: 'blur(12px)',
-                border: `1.5px solid ${shortcutHud.color}`,
-                boxShadow: `0 10px 28px rgba(15, 23, 42, 0.35), 0 0 18px ${shortcutHud.color}44`,
-                pointerEvents: 'none',
-              }}
-            >
-              <Box
-                component="span"
-                sx={{
-                  px: 0.85,
-                  py: 0.2,
-                  borderRadius: '6px',
-                  backgroundColor: shortcutHud.color,
-                  color: '#ffffff',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  fontFamily: 'monospace',
-                }}
-              >
-                {shortcutHud.keycap}
-              </Box>
-              <Box
-                component="span"
-                sx={{
-                  color: '#f8fafc',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {shortcutHud.label}
-              </Box>
-            </Box>
-          )}
-
           {/* Floating Dock Quick Actions Toolbar */}
           <Box sx={{
             position: 'absolute',
@@ -1004,28 +928,17 @@ const DashboardContent = () => {
                 onCenterMap={() => mapInstance?.flyTo({ center: [4.8055, 43.9493], zoom: 12, speed: 1.2 })}
                 onResetView={() => mapInstance?.flyTo({ center: [4.8055, 43.9493], zoom: 9, speed: 1.2 })}
                 onFullscreen={handleToggleFullscreen}
-                onToggleGrid={() => {
-                  setShowGrid((prev) => {
-                    flashShortcutHud('G', !prev ? 'Metric Grid ON' : 'Metric Grid OFF', '#3b82f6');
-                    return !prev;
-                  });
-                }}
+                onToggleGrid={() => setShowGrid((prev) => !prev)}
                 onToggleMeasure={() => {
                   if (isStoryOpen) {
-                    setShowStoryMeasure((prev) => {
-                      flashShortcutHud('M', !prev ? '1.60 km Ruler ON' : 'Ruler OFF', '#f59e0b');
-                      return !prev;
-                    });
+                    setShowStoryMeasure((prev) => !prev);
                   } else {
                     handleRulerToolToggle(!showRulerTool);
                   }
                 }}
                 onToggleBuffer={() => {
                   if (isStoryOpen) {
-                    setShowStoryRing((prev) => {
-                      flashShortcutHud('B', !prev ? '1 km Buffer ON' : 'Buffer OFF', '#10b981');
-                      return !prev;
-                    });
+                    setShowStoryRing((prev) => !prev);
                   } else {
                     handleBufferZoneToggle(!showBufferZone);
                   }
@@ -1093,18 +1006,9 @@ const DashboardContent = () => {
           setShowStoryRing(false);
           setShowStoryMeasure(false);
         }}
-        onApplyGrid={(v) => {
-          setShowGrid(v);
-          if (v) flashShortcutHud('G', 'Metric Grid ON', '#3b82f6');
-        }}
-        onApplyStoryRing={(v) => {
-          setShowStoryRing(v);
-          if (v) flashShortcutHud('B', '1 km Proximity Buffer ON', '#10b981');
-        }}
-        onApplyStoryMeasure={(v) => {
-          setShowStoryMeasure(v);
-          if (v) flashShortcutHud('M', '1.60 km → RTE 225kV', '#f59e0b');
-        }}
+        onApplyGrid={setShowGrid}
+        onApplyStoryRing={setShowStoryRing}
+        onApplyStoryMeasure={setShowStoryMeasure}
         isGridActive={showGrid}
         isStoryRingActive={showStoryRing}
         isStoryMeasureActive={showStoryMeasure}
