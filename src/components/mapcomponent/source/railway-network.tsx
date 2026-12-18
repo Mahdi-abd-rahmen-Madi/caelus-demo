@@ -29,7 +29,7 @@ export const RailwayNetwork: React.FC<RailwayNetworkProps> = ({
   useEffect(() => {
     const loadGeoJsonData = async () => {
       try {
-        const response = await fetch('/railways.geojson');
+        const response = await fetch(`${import.meta.env.BASE_URL}railways.geojson`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }

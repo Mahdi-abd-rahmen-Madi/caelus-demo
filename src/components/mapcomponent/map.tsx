@@ -112,6 +112,7 @@ interface MapProps {
   bufferRadius?: number;
   bufferCenter?: [number, number];
   onBufferCenterChange?: (center: [number, number]) => void;
+  isStoryOpen?: boolean;
 }
 
 export const MapComponent = ({
@@ -128,7 +129,8 @@ export const MapComponent = ({
   showBufferZone = false,
   bufferRadius = 1000,
   bufferCenter = [0, 0],
-  onBufferCenterChange
+  onBufferCenterChange,
+  isStoryOpen = false
 }: MapProps) => {
   // Start performance monitoring
   useEffect(() => {
@@ -199,8 +201,8 @@ export const MapComponent = ({
       'prescriptions': false,
       'information': false
     },
-    // Dynamic MVT Simple state
-    showDynamicMVTSimple: true,
+    // Dynamic MVT Simple state (disabled in static demo since it requires localhost tile backend)
+    showDynamicMVTSimple: false,
     // IGN Vector Layers state
     showPCINetwork: true,
     pciLayers: {
@@ -240,8 +242,8 @@ export const MapComponent = ({
     const anyRisques = Boolean(
       mapState.showPprnSeisme ||
       mapState.showPprnPerimetreInond ||
-      mapState.showCanalisationsNetwork ||
-      mapState.showSevesoInstallationsVector
+      mapState.showInondationV1 ||
+      mapState.showCanalisationsNetwork
     );
     window.dispatchEvent(
       new CustomEvent('caelus:quick-layers-state', {
@@ -254,8 +256,8 @@ export const MapComponent = ({
     mapState.pluLayers,
     mapState.showPprnSeisme,
     mapState.showPprnPerimetreInond,
+    mapState.showInondationV1,
     mapState.showCanalisationsNetwork,
-    mapState.showSevesoInstallationsVector,
   ]);
 
   useEffect(() => {
@@ -277,15 +279,15 @@ export const MapComponent = ({
         const next = !(
           prev.showPprnSeisme ||
           prev.showPprnPerimetreInond ||
-          prev.showCanalisationsNetwork ||
-          prev.showSevesoInstallationsVector
+          prev.showInondationV1 ||
+          prev.showCanalisationsNetwork
         );
         return {
           ...prev,
           showPprnSeisme: next,
           showPprnPerimetreInond: next,
+          showInondationV1: next,
           showCanalisationsNetwork: next,
-          showSevesoInstallationsVector: next,
         };
       });
     };
@@ -303,9 +305,12 @@ export const MapComponent = ({
         pluLayers: preset.pluZoning !== undefined ? { ...prev.pluLayers, 'zoning-sectors': preset.pluZoning } : prev.pluLayers,
         showPprnPerimetreInond: preset.showPprnPerimetreInond ?? prev.showPprnPerimetreInond,
         showPprnSeisme: preset.showPprnSeisme ?? prev.showPprnSeisme,
+        showInondationV1: preset.showInondationV1 ?? prev.showInondationV1,
         showCanalisationsNetwork: preset.showCanalisationsNetwork ?? prev.showCanalisationsNetwork,
-        showSevesoInstallationsVector: preset.showSevesoInstallationsVector ?? prev.showSevesoInstallationsVector,
         rteTensionMode: preset.rteTensionMode ?? prev.rteTensionMode,
+        rteLayers: preset.rteTensionMode !== undefined
+          ? { ...prev.rteLayers, aerien: preset.rteTensionMode, souterrain: preset.rteTensionMode }
+          : prev.rteLayers,
         showRailwayNetwork: preset.showRailwayNetwork ?? prev.showRailwayNetwork,
       }));
     };
@@ -1306,8 +1311,9 @@ export const MapComponent = ({
         )
       }
 
-      {/* Dynamic Legend */}
+      {/* Dynamic Legend — hidden while Guided Story modal is shown */}
       {
+        !isStoryOpen &&
         !legendHiddenByPopups &&
         !mapState.showMVTPopup &&
         !mapState.showICPEPopup &&
@@ -1335,6 +1341,7 @@ export const MapComponent = ({
               showPluInformation={mapState.showPluNetwork && mapState.pluLayers['information']}
               showPluZoning={mapState.showPluNetwork && mapState.pluLayers['zoning-sectors']}
               showPluPrescriptions={mapState.showPluNetwork && mapState.pluLayers['prescriptions']}
+              showRTENetwork={mapState.rteTensionMode}
               showPprnPerimetreInond={mapState.showPprnPerimetreInond}
               showPprnSeisme={mapState.showPprnSeisme}
               showSeismicV1={mapState.showSeismicV1}

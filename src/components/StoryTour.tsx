@@ -31,8 +31,8 @@ export interface StoryLayerPreset {
   pluZoning?: boolean;
   showPprnPerimetreInond?: boolean;
   showPprnSeisme?: boolean;
+  showInondationV1?: boolean;
   showCanalisationsNetwork?: boolean;
-  showSevesoInstallationsVector?: boolean;
   rteTensionMode?: boolean;
   showRailwayNetwork?: boolean;
 }
@@ -85,8 +85,8 @@ const STORY_CHAPTERS: StoryChapter[] = [
       pluZoning: false,
       showPprnPerimetreInond: false,
       showPprnSeisme: false,
+      showInondationV1: false,
       showCanalisationsNetwork: false,
-      showSevesoInstallationsVector: false,
       rteTensionMode: false,
       showRailwayNetwork: false,
     },
@@ -125,8 +125,8 @@ const STORY_CHAPTERS: StoryChapter[] = [
       pluZoning: true,
       showPprnPerimetreInond: false,
       showPprnSeisme: false,
+      showInondationV1: false,
       showCanalisationsNetwork: false,
-      showSevesoInstallationsVector: false,
       rteTensionMode: false,
       showRailwayNetwork: false,
     },
@@ -165,8 +165,8 @@ const STORY_CHAPTERS: StoryChapter[] = [
       pluZoning: false,
       showPprnPerimetreInond: true,
       showPprnSeisme: true,
+      showInondationV1: true,
       showCanalisationsNetwork: true,
-      showSevesoInstallationsVector: true,
       rteTensionMode: false,
       showRailwayNetwork: false,
     },
@@ -174,18 +174,18 @@ const STORY_CHAPTERS: StoryChapter[] = [
     en: {
       eyebrow: '03 • MULTI-HAZARD SCREENING',
       title: 'Live BRGM Géorisques Hazard Intelligence',
-      body: 'Mission-critical infrastructure cannot sit in high-risk zones. Caelus overlays live BRGM Géorisques WMS & vector layers—Flood Risk (PPRN), Seismic Zones, Seveso industrial sites, and hazardous pipelines—with a dynamic auto-updating legend.',
+      body: 'Mission-critical infrastructure cannot sit in high-risk zones. Caelus overlays live BRGM Géorisques WMS layers—Flood Risk (PPRN & Inondation), Seismic Zones, and Hazardous Pipelines—directly onto the map.',
       highlightLabel: 'Active Risk Layers',
-      highlightValue: 'PPRN Flood • Seismic • Seveso ICPE • Pipelines',
-      stack: ['BRGM WMS Proxy', 'Priority Layer Queue', 'Dynamic Legend'],
+      highlightValue: 'PPRN Flood • Flood Zones • Seismic • Pipelines',
+      stack: ['BRGM WMS Engine', 'Priority Layer Queue', 'Dynamic Legend'],
     },
     fr: {
       eyebrow: '03 • ANALYSE MULTI-RISQUES',
       title: 'Couches BRGM Géorisques en Temps Réel',
-      body: 'Une infrastructure critique doit éviter toute exposition majeure. Caelus superpose les couches BRGM Géorisques — Inondation (PPRN), Séisme, sites Seveso et canalisations — avec une légende dynamique synchronisée.',
+      body: 'Une infrastructure critique doit éviter toute exposition majeure. Caelus superpose en direct les couches BRGM Géorisques — Inondation (PPRN), Zones Inondables, Séisme et Canalisations.',
       highlightLabel: 'Risques affichés',
-      highlightValue: 'PPRN Inondation • Séisme • Seveso ICPE • Canalisations',
-      stack: ['Proxy WMS BRGM', 'File de Priorité', 'Légende Dynamique'],
+      highlightValue: 'PPRN Inondation • Zones Inondables • Séisme • Canalisations',
+      stack: ['Moteur WMS BRGM', 'File de Priorité', 'Légende Dynamique'],
     },
   },
   {
@@ -205,8 +205,8 @@ const STORY_CHAPTERS: StoryChapter[] = [
       pluZoning: false,
       showPprnPerimetreInond: false,
       showPprnSeisme: false,
+      showInondationV1: false,
       showCanalisationsNetwork: false,
-      showSevesoInstallationsVector: false,
       rteTensionMode: true,
       showRailwayNetwork: true,
     },
@@ -245,8 +245,8 @@ const STORY_CHAPTERS: StoryChapter[] = [
       pluZoning: false,
       showPprnPerimetreInond: true,
       showPprnSeisme: false,
+      showInondationV1: false,
       showCanalisationsNetwork: false,
-      showSevesoInstallationsVector: false,
       rteTensionMode: false,
       showRailwayNetwork: false,
     },
@@ -285,8 +285,8 @@ const STORY_CHAPTERS: StoryChapter[] = [
       pluZoning: false,
       showPprnPerimetreInond: false,
       showPprnSeisme: false,
+      showInondationV1: false,
       showCanalisationsNetwork: false,
-      showSevesoInstallationsVector: false,
       rteTensionMode: false,
       showRailwayNetwork: false,
     },
@@ -442,11 +442,11 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
       aria-label="Guided Story Tour"
       sx={{
         position: 'fixed',
-        top: 104,
+        top: 102,
         left: 20,
-        width: { xs: 'calc(100vw - 40px)', sm: 390 },
+        width: { xs: 'calc(100vw - 40px)', sm: 388 },
         maxWidth: 'calc(100vw - 40px)',
-        maxHeight: 'calc(100vh - 196px)',
+        maxHeight: 'calc(100vh - 130px)',
         zIndex: 1080,
         borderRadius: '20px',
         overflow: 'hidden',
@@ -554,16 +554,16 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
       </Box>
 
       {/* Scrollable Story Body */}
-      <Box sx={{ px: 2.25, pb: 1.75, overflowY: 'auto', flex: 1 }}>
+      <Box sx={{ px: 2.25, pb: 1.4, overflowY: 'auto', flex: 1 }}>
         <Typography
           variant="h6"
           sx={{
             fontWeight: 700,
-            fontSize: '1.08rem',
-            lineHeight: 1.3,
+            fontSize: '1.02rem',
+            lineHeight: 1.28,
             color: '#0f172a',
             letterSpacing: '-0.02em',
-            mb: 1,
+            mb: 0.85,
           }}
         >
           {copy.title}
@@ -572,10 +572,10 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
         <Typography
           variant="body2"
           sx={{
-            fontSize: '0.84rem',
-            lineHeight: 1.55,
+            fontSize: '0.81rem',
+            lineHeight: 1.48,
             color: '#475569',
-            mb: 1.75,
+            mb: 1.25,
           }}
         >
           {copy.body}
@@ -584,11 +584,11 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
         {/* Highlight Banner */}
         <Box
           sx={{
-            p: 1.25,
-            borderRadius: '12px',
+            p: 1,
+            borderRadius: '10px',
             backgroundColor: '#f8fafc',
             border: '1px solid rgba(226, 232, 240, 0.9)',
-            mb: 1.5,
+            mb: 1.15,
           }}
         >
           <Typography

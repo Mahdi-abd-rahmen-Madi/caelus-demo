@@ -538,7 +538,8 @@ const DashboardContent = () => {
     showBufferZone,
     bufferRadius,
     bufferCenter,
-    onBufferCenterChange: handleBufferCenterChange
+    onBufferCenterChange: handleBufferCenterChange,
+    isStoryOpen
   }), [
     location,
     mapCenter,
@@ -554,7 +555,8 @@ const DashboardContent = () => {
     showBufferZone,
     bufferRadius,
     bufferCenter,
-    handleBufferCenterChange
+    handleBufferCenterChange,
+    isStoryOpen
   ]);
 
   return (

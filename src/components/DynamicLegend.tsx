@@ -151,7 +151,7 @@ const DynamicLegend: React.FC<DynamicLegendProps> = ({
         )}
         <Box sx={{ display: 'flex', justifyContent: 'flex-start', gap: 1 }}>
           <img
-            src="/media/seismic-zones-legend.png"
+            src={`${import.meta.env.BASE_URL}media/seismic-zones-legend.png`}
             alt="Seismic Zones Legend"
             style={{
               maxWidth: '100%',
