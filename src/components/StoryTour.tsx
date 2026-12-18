@@ -299,7 +299,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
     en: {
       eyebrow: '06 • SPATIAL ANALYSIS TOOLKIT',
       title: 'Interactive Distance, Buffers & Live Shortcuts',
-      body: 'Analysts measure directly on the map—see the 1.60 km link to the RTE 225kV corridor and the 1 km buffer ring. Toggle any tool below or press its keyboard shortcut to test it live:',
+      body: 'Analysts measure directly on the map—see the exact 1.89 km link snapped to the RTE 225kV line (AVIGNL61CTAUR) and the 1 km buffer ring. Toggle any tool below or press its shortcut:',
       highlightLabel: 'Interactive Live Controls',
       highlightValue: 'Click any control below or press its shortcut key',
       stack: ['Distance Vector', 'Proximity Buffer', 'Geoplateforme Search'],
@@ -307,7 +307,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
     fr: {
       eyebrow: '06 • BOÎTE À OUTILS SIG',
       title: 'Mesure de Distance, Tampons & Raccourcis Live',
-      body: 'Les analystes mesurent en direct : observez la distance de 1,60 km vers le corridor RTE 225kV et le rayon tampon de 1 km. Activez les outils ci-dessous ou via les raccourcis clavier :',
+      body: 'Les analystes mesurent en direct : observez la distance exacte de 1,89 km vers la ligne RTE 225kV (AVIGNL61CTAUR) et le rayon tampon de 1 km. Activez les outils ci-dessous :',
       highlightLabel: 'Contrôles interactifs en direct',
       highlightValue: 'Cliquez sur un outil ou utilisez son raccourci clavier',
       stack: ['Mesure Distance', 'Zone Tampon', 'Recherche Géoplateforme'],
@@ -659,7 +659,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
             {[
               {
                 keycap: 'M',
-                label: isFr ? 'Distance 1,6 km' : '1.60 km Ruler',
+                label: isFr ? 'Distance 1,89 km' : '1.89 km Ruler',
                 color: '#f59e0b',
                 active: isStoryMeasureActive,
                 onClick: () => onApplyStoryMeasure?.(!isStoryMeasureActive),

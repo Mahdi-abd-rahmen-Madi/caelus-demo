@@ -328,8 +328,9 @@ const DashboardContent = () => {
     let animFrameId: number | null = null;
 
     const startPt: [number, number] = [4.8335, 43.9375];
-    const endPt: [number, number] = [4.8528, 43.9412];
-    const totalKm = 1.60;
+    // Exact nearest point on real RTE 225kV line AVIGNL61CTAUR from avignon-rte.json
+    const endPt: [number, number] = [4.8567645, 43.9405915];
+    const totalKm = 1.89;
 
     const ensureMeasureLayers = (currentEnd: [number, number]) => {
       try {
