@@ -438,7 +438,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
   const isFr = i18n.language?.startsWith('fr');
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(true);
 
   const chapter = STORY_CHAPTERS[stepIndex];
   const copy = isFr ? chapter.fr : chapter.en;
