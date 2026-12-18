@@ -24,6 +24,17 @@ const DashboardContent = () => {
   const [showGrid, setShowGrid] = useState(false);
   const [showStoryRing, setShowStoryRing] = useState(false);
   const [showStoryMeasure, setShowStoryMeasure] = useState(false);
+  const [shortcutHud, setShortcutHud] = useState<{ keycap: string; label: string; color: string } | null>(null);
+
+  const flashShortcutHud = useCallback((keycap: string, label: string, color: string) => {
+    setShortcutHud({ keycap, label, color });
+  }, []);
+
+  useEffect(() => {
+    if (!shortcutHud) return;
+    const t = window.setTimeout(() => setShortcutHud(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [shortcutHud]);
   const [quickLayersState, setQuickLayersState] = useState({ parcelles: false, risques: false });
 
   useEffect(() => {
@@ -52,6 +63,7 @@ const DashboardContent = () => {
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'k')) {
         e.preventDefault();
         e.stopPropagation();
+        flashShortcutHud('Ctrl+F', 'Search Location', '#6366f1');
         window.dispatchEvent(new CustomEvent('caelus:focusSearch'));
         return;
       }
@@ -66,34 +78,47 @@ const DashboardContent = () => {
       switch (e.key.toLowerCase()) {
         case 'm':
           if (isStoryOpen) {
-            setShowStoryMeasure((prev) => !prev);
+            setShowStoryMeasure((prev) => {
+              flashShortcutHud('M', !prev ? '1.60 km Ruler ON' : 'Ruler OFF', '#f59e0b');
+              return !prev;
+            });
           } else {
             setShowRulerTool((prev) => {
               const next = !prev;
               if (next) setShowBufferZone(false);
+              flashShortcutHud('M', next ? 'Ruler Tool ON' : 'Ruler Tool OFF', '#f59e0b');
               return next;
             });
           }
           break;
         case 'b':
           if (isStoryOpen) {
-            setShowStoryRing((prev) => !prev);
+            setShowStoryRing((prev) => {
+              flashShortcutHud('B', !prev ? '1 km Buffer ON' : 'Buffer OFF', '#10b981');
+              return !prev;
+            });
           } else {
             setShowBufferZone((prev) => {
               const next = !prev;
               if (next) setShowRulerTool(false);
+              flashShortcutHud('B', next ? 'Buffer Zone ON' : 'Buffer Zone OFF', '#10b981');
               return next;
             });
           }
           break;
         case 'g':
-          setShowGrid((prev) => !prev);
+          setShowGrid((prev) => {
+            flashShortcutHud('G', !prev ? 'Metric Grid ON' : 'Metric Grid OFF', '#3b82f6');
+            return !prev;
+          });
           break;
         case 'f':
+          flashShortcutHud('F', 'Fullscreen', '#06b6d4');
           handleToggleFullscreen();
           break;
         case '/':
           e.preventDefault();
+          flashShortcutHud('/', 'Search Location', '#6366f1');
           window.dispatchEvent(new CustomEvent('caelus:focusSearch'));
           break;
       }
@@ -101,7 +126,7 @@ const DashboardContent = () => {
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [handleToggleFullscreen, isStoryOpen]);
+  }, [handleToggleFullscreen, isStoryOpen, flashShortcutHud]);
 
   // Pure Metric Grid overlay on MapLibre (controlled solely by showGrid / G)
   useEffect(() => {
@@ -177,13 +202,15 @@ const DashboardContent = () => {
     };
   }, [mapInstance, showGrid]);
 
-  // Separate 1 km Proximity Buffer Ring showcase (controlled solely by StoryTour Chapter 6)
+  // Animated 1 km Proximity Buffer Ring showcase (expands smoothly 0 -> 1 km on Ch 6)
   useEffect(() => {
     if (!mapInstance) return;
     const ringSourceId = 'caelus-story-ring-source';
     const ringFillId = 'caelus-story-ring-fill';
     const ringLineId = 'caelus-story-ring-line';
     const pinLayerId = 'caelus-story-ring-pin';
+    let animFrameId: number | null = null;
+    let ringLabelMarker: maplibregl.Marker | null = null;
 
     const buildCirclePolygon = (centerLng: number, centerLat: number, radiusKm: number, steps = 64) => {
       const coords: [number, number][] = [];
@@ -198,24 +225,26 @@ const DashboardContent = () => {
       return coords;
     };
 
-    const renderRing = () => {
+    const makeRingData = (radiusKm: number) => ({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [buildCirclePolygon(4.8335, 43.9375, Math.max(0.02, radiusKm))] },
+          properties: { kind: 'ring' },
+        },
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [4.8335, 43.9375] },
+          properties: { kind: 'center' },
+        },
+      ],
+    });
+
+    const ensureRingLayers = (radiusKm: number) => {
       try {
-        if (!mapInstance.isStyleLoaded()) return;
-        const ringData = {
-          type: 'FeatureCollection',
-          features: [
-            {
-              type: 'Feature',
-              geometry: { type: 'Polygon', coordinates: [buildCirclePolygon(4.8335, 43.9375, 1.0)] },
-              properties: { kind: 'ring' },
-            },
-            {
-              type: 'Feature',
-              geometry: { type: 'Point', coordinates: [4.8335, 43.9375] },
-              properties: { kind: 'center' },
-            },
-          ],
-        };
+        if (!mapInstance.getStyle()) return false;
+        const ringData = makeRingData(radiusKm);
         const existingRing = mapInstance.getSource(ringSourceId);
         if (existingRing) {
           existingRing.setData(ringData);
@@ -248,15 +277,47 @@ const DashboardContent = () => {
             },
           });
         }
+        return true;
       } catch {
-        // Ignore while map style reloads
+        return false;
       }
     };
 
-    if (showStoryRing && isStoryOpen) {
-      renderRing();
-      mapInstance.on('styledata', renderRing);
-    } else {
+    const startRingAnimation = () => {
+      if (animFrameId !== null) cancelAnimationFrame(animFrameId);
+      const startTime = performance.now();
+      const duration = 650;
+
+      if (!ringLabelMarker) {
+        const el = document.createElement('div');
+        el.style.cssText =
+          'background:rgba(6,78,59,0.92);color:#ecfdf5;padding:3px 9px;border-radius:999px;font-family:Inter,system-ui,sans-serif;font-size:11px;font-weight:700;border:1.5px solid #10b981;box-shadow:0 4px 12px rgba(0,0,0,0.25);white-space:nowrap;pointer-events:none;';
+        el.textContent = '1.0 km Buffer';
+        ringLabelMarker = new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 8] })
+          .setLngLat([4.8335, 43.9285])
+          .addTo(mapInstance);
+      }
+
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        ensureRingLayers(eased * 1.0);
+        if (t < 1) {
+          animFrameId = requestAnimationFrame(tick);
+        }
+      };
+      animFrameId = requestAnimationFrame(tick);
+    };
+
+    const cleanupRing = () => {
+      if (animFrameId !== null) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      if (ringLabelMarker) {
+        ringLabelMarker.remove();
+        ringLabelMarker = null;
+      }
       try {
         if (mapInstance.getLayer(pinLayerId)) mapInstance.removeLayer(pinLayerId);
         if (mapInstance.getLayer(ringLineId)) mapInstance.removeLayer(ringLineId);
@@ -265,34 +326,45 @@ const DashboardContent = () => {
       } catch {
         // Ignore cleanup errors
       }
+    };
+
+    if (showStoryRing && isStoryOpen) {
+      startRingAnimation();
+      mapInstance.on('styledata', startRingAnimation);
+    } else {
+      cleanupRing();
     }
 
     return () => {
-      mapInstance.off('styledata', renderRing);
+      mapInstance.off('styledata', startRingAnimation);
+      cleanupRing();
     };
   }, [mapInstance, showStoryRing, isStoryOpen]);
 
-  // Interactive 1.60 km Distance Measurement showcase (controlled by Chapter 6 & M key during Story Mode)
+  // Animated 1.60 km Distance Measurement showcase (draws smoothly with live ticking counter!)
   useEffect(() => {
     if (!mapInstance) return;
     const measureSourceId = 'caelus-story-measure-source';
     const measureLineId = 'caelus-story-measure-line';
+    const measureGlowId = 'caelus-story-measure-glow';
     const measurePointsId = 'caelus-story-measure-points';
     let labelMarker: maplibregl.Marker | null = null;
+    let labelEl: HTMLDivElement | null = null;
+    let animFrameId: number | null = null;
 
     const startPt: [number, number] = [4.8335, 43.9375];
     const endPt: [number, number] = [4.8528, 43.9412];
-    const midPt: [number, number] = [(startPt[0] + endPt[0]) / 2, (startPt[1] + endPt[1]) / 2];
+    const totalKm = 1.60;
 
-    const renderMeasure = () => {
+    const ensureMeasureLayers = (currentEnd: [number, number]) => {
       try {
-        if (!mapInstance.isStyleLoaded()) return;
+        if (!mapInstance.getStyle()) return false;
         const measureData = {
           type: 'FeatureCollection',
           features: [
             {
               type: 'Feature',
-              geometry: { type: 'LineString', coordinates: [startPt, endPt] },
+              geometry: { type: 'LineString', coordinates: [startPt, currentEnd] },
               properties: { kind: 'line' },
             },
             {
@@ -302,7 +374,7 @@ const DashboardContent = () => {
             },
             {
               type: 'Feature',
-              geometry: { type: 'Point', coordinates: endPt },
+              geometry: { type: 'Point', coordinates: currentEnd },
               properties: { kind: 'pt' },
             },
           ],
@@ -314,14 +386,25 @@ const DashboardContent = () => {
         } else {
           mapInstance.addSource(measureSourceId, { type: 'geojson', data: measureData });
           mapInstance.addLayer({
-            id: measureLineId,
+            id: measureGlowId,
             type: 'line',
             source: measureSourceId,
             filter: ['==', ['get', 'kind'], 'line'],
             paint: {
               'line-color': '#f59e0b',
+              'line-width': 10,
+              'line-opacity': 0.28,
+            },
+          });
+          mapInstance.addLayer({
+            id: measureLineId,
+            type: 'line',
+            source: measureSourceId,
+            filter: ['==', ['get', 'kind'], 'line'],
+            paint: {
+              'line-color': '#fbbf24',
               'line-width': 4,
-              'line-dasharray': [2, 1.5],
+              'line-dasharray': [2, 1.2],
             },
           });
           mapInstance.addLayer({
@@ -330,36 +413,69 @@ const DashboardContent = () => {
             source: measureSourceId,
             filter: ['==', ['get', 'kind'], 'pt'],
             paint: {
-              'circle-radius': 7,
+              'circle-radius': 7.5,
               'circle-color': '#f59e0b',
               'circle-stroke-width': 3,
               'circle-stroke-color': '#ffffff',
             },
           });
         }
-
-        if (!labelMarker) {
-          const el = document.createElement('div');
-          el.style.cssText =
-            'background:rgba(15,23,42,0.92);color:#ffffff;padding:5px 11px;border-radius:999px;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;border:1.5px solid #f59e0b;box-shadow:0 6px 18px rgba(0,0,0,0.3);white-space:nowrap;pointer-events:none;';
-          el.textContent = '📏 1.60 km → RTE 225kV';
-          labelMarker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -8] })
-            .setLngLat(midPt)
-            .addTo(mapInstance);
-        }
+        return true;
       } catch {
-        // Ignore while map style reloads
+        return false;
       }
     };
 
+    const startMeasureAnimation = () => {
+      if (animFrameId !== null) cancelAnimationFrame(animFrameId);
+      const startTime = performance.now();
+      const duration = 900;
+
+      if (!labelMarker) {
+        labelEl = document.createElement('div');
+        labelEl.style.cssText =
+          'background:rgba(15,23,42,0.94);color:#ffffff;padding:5px 12px;border-radius:999px;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;border:2px solid #f59e0b;box-shadow:0 8px 22px rgba(0,0,0,0.35);white-space:nowrap;pointer-events:none;';
+        labelEl.textContent = '0.00 km → RTE 225kV';
+        labelMarker = new maplibregl.Marker({ element: labelEl, anchor: 'bottom', offset: [0, -10] })
+          .setLngLat(startPt)
+          .addTo(mapInstance);
+      }
+
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const curLng = startPt[0] + (endPt[0] - startPt[0]) * eased;
+        const curLat = startPt[1] + (endPt[1] - startPt[1]) * eased;
+        ensureMeasureLayers([curLng, curLat]);
+
+        if (labelMarker && labelEl) {
+          const midLng = (startPt[0] + curLng) / 2;
+          const midLat = (startPt[1] + curLat) / 2;
+          labelMarker.setLngLat([midLng, midLat]);
+          labelEl.textContent = `${(totalKm * eased).toFixed(2)} km → RTE 225kV`;
+        }
+
+        if (t < 1) {
+          animFrameId = requestAnimationFrame(tick);
+        }
+      };
+      animFrameId = requestAnimationFrame(tick);
+    };
+
     const cleanupMeasure = () => {
+      if (animFrameId !== null) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
       if (labelMarker) {
         labelMarker.remove();
         labelMarker = null;
+        labelEl = null;
       }
       try {
         if (mapInstance.getLayer(measurePointsId)) mapInstance.removeLayer(measurePointsId);
         if (mapInstance.getLayer(measureLineId)) mapInstance.removeLayer(measureLineId);
+        if (mapInstance.getLayer(measureGlowId)) mapInstance.removeLayer(measureGlowId);
         if (mapInstance.getSource(measureSourceId)) mapInstance.removeSource(measureSourceId);
       } catch {
         // Ignore cleanup errors
@@ -367,21 +483,18 @@ const DashboardContent = () => {
     };
 
     if (showStoryMeasure && isStoryOpen) {
-      renderMeasure();
-      mapInstance.on('styledata', renderMeasure);
+      startMeasureAnimation();
+      mapInstance.on('styledata', startMeasureAnimation);
     } else {
       cleanupMeasure();
     }
 
     return () => {
-      mapInstance.off('styledata', renderMeasure);
+      mapInstance.off('styledata', startMeasureAnimation);
       cleanupMeasure();
     };
   }, [mapInstance, showStoryMeasure, isStoryOpen]);
 
-  const handleStoryApplyGrid = useCallback((visible: boolean) => {
-    setShowGrid(visible);
-  }, []);
 
   // Pin drop state - managed here and passed to SidePanel and Map
   const [isPinMode, setIsPinMode] = useState(false);
@@ -821,6 +934,57 @@ const DashboardContent = () => {
         }>
           <MapComponent {...mapComponentProps} />
 
+          {/* Live Shortcut Keycap HUD Toast above Dock */}
+          {shortcutHud && (
+            <Box
+              sx={{
+                position: 'absolute',
+                bottom: 108,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 1100,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 1,
+                px: 1.75,
+                py: 0.7,
+                borderRadius: '999px',
+                backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                backdropFilter: 'blur(12px)',
+                border: `1.5px solid ${shortcutHud.color}`,
+                boxShadow: `0 10px 28px rgba(15, 23, 42, 0.35), 0 0 18px ${shortcutHud.color}44`,
+                pointerEvents: 'none',
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  px: 0.85,
+                  py: 0.2,
+                  borderRadius: '6px',
+                  backgroundColor: shortcutHud.color,
+                  color: '#ffffff',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  fontFamily: 'monospace',
+                }}
+              >
+                {shortcutHud.keycap}
+              </Box>
+              <Box
+                component="span"
+                sx={{
+                  color: '#f8fafc',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {shortcutHud.label}
+              </Box>
+            </Box>
+          )}
+
           {/* Floating Dock Quick Actions Toolbar */}
           <Box sx={{
             position: 'absolute',
@@ -840,15 +1004,38 @@ const DashboardContent = () => {
                 onCenterMap={() => mapInstance?.flyTo({ center: [4.8055, 43.9493], zoom: 12, speed: 1.2 })}
                 onResetView={() => mapInstance?.flyTo({ center: [4.8055, 43.9493], zoom: 9, speed: 1.2 })}
                 onFullscreen={handleToggleFullscreen}
-                onToggleGrid={() => setShowGrid((prev) => !prev)}
-                onToggleMeasure={() => handleRulerToolToggle(!showRulerTool)}
-                onToggleBuffer={() => handleBufferZoneToggle(!showBufferZone)}
+                onToggleGrid={() => {
+                  setShowGrid((prev) => {
+                    flashShortcutHud('G', !prev ? 'Metric Grid ON' : 'Metric Grid OFF', '#3b82f6');
+                    return !prev;
+                  });
+                }}
+                onToggleMeasure={() => {
+                  if (isStoryOpen) {
+                    setShowStoryMeasure((prev) => {
+                      flashShortcutHud('M', !prev ? '1.60 km Ruler ON' : 'Ruler OFF', '#f59e0b');
+                      return !prev;
+                    });
+                  } else {
+                    handleRulerToolToggle(!showRulerTool);
+                  }
+                }}
+                onToggleBuffer={() => {
+                  if (isStoryOpen) {
+                    setShowStoryRing((prev) => {
+                      flashShortcutHud('B', !prev ? '1 km Buffer ON' : 'Buffer OFF', '#10b981');
+                      return !prev;
+                    });
+                  } else {
+                    handleBufferZoneToggle(!showBufferZone);
+                  }
+                }}
                 onTogglePinMode={handleTogglePinMode}
                 onToggleParcelles={() => window.dispatchEvent(new CustomEvent('caelus:toggle-parcelles'))}
                 onToggleRisques={() => window.dispatchEvent(new CustomEvent('caelus:toggle-risques'))}
                 isGridActive={showGrid}
-                isMeasureActive={showRulerTool}
-                isBufferActive={showBufferZone}
+                isMeasureActive={isStoryOpen ? showStoryMeasure : showRulerTool}
+                isBufferActive={isStoryOpen ? showStoryRing : showBufferZone}
                 isPinModeActive={isPinMode}
                 isParcellesActive={quickLayersState.parcelles}
                 isRisquesActive={quickLayersState.risques}
@@ -906,9 +1093,18 @@ const DashboardContent = () => {
           setShowStoryRing(false);
           setShowStoryMeasure(false);
         }}
-        onApplyGrid={handleStoryApplyGrid}
-        onApplyStoryRing={setShowStoryRing}
-        onApplyStoryMeasure={setShowStoryMeasure}
+        onApplyGrid={(v) => {
+          setShowGrid(v);
+          if (v) flashShortcutHud('G', 'Metric Grid ON', '#3b82f6');
+        }}
+        onApplyStoryRing={(v) => {
+          setShowStoryRing(v);
+          if (v) flashShortcutHud('B', '1 km Proximity Buffer ON', '#10b981');
+        }}
+        onApplyStoryMeasure={(v) => {
+          setShowStoryMeasure(v);
+          if (v) flashShortcutHud('M', '1.60 km → RTE 225kV', '#f59e0b');
+        }}
         isGridActive={showGrid}
         isStoryRingActive={showStoryRing}
         isStoryMeasureActive={showStoryMeasure}
