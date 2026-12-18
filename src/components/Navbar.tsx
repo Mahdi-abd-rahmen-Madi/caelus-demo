@@ -1,8 +1,9 @@
 import React from 'react';
-import { Box, Chip, Paper, Tooltip, Typography } from '@mui/material';
-import BoltIcon from '@mui/icons-material/Bolt';
+import { Box, Button, Chip, Paper, Tooltip, Typography } from '@mui/material';
+import AutoStoriesIcon from '@mui/icons-material/AutoStories';
 import LanguageSwitcher from './LanguageSwitcher';
 import { InlineSearch } from './mapcomponent/InlineSearch';
+import { useTranslation } from 'react-i18next';
 
 interface NavbarProps {
   searchQuery?: string;
@@ -10,6 +11,8 @@ interface NavbarProps {
   setSearchQuery?: (query: string) => void;
   onLocationSelect?: (location: [number, number], type?: string) => void;
   onSearchTrigger?: (location: [number, number]) => void;
+  isStoryOpen?: boolean;
+  onToggleStory?: () => void;
 }
 
 const Navbar: React.FC<NavbarProps> = ({
@@ -17,7 +20,12 @@ const Navbar: React.FC<NavbarProps> = ({
   setSearchQuery,
   onLocationSelect,
   onSearchTrigger,
+  isStoryOpen = false,
+  onToggleStory,
 }) => {
+  const { i18n } = useTranslation();
+  const isFr = i18n.language?.startsWith('fr');
+
   return (
     <Paper
       elevation={0}
@@ -46,7 +54,7 @@ const Navbar: React.FC<NavbarProps> = ({
           width: '100%',
         }}
       >
-        {/* Left - Brand */}
+        {/* Left - Brand (Demo) */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Box
             sx={{
@@ -61,53 +69,37 @@ const Navbar: React.FC<NavbarProps> = ({
               fontWeight: 700,
               fontSize: '18px',
               flexShrink: 0,
+              boxShadow: '0 2px 8px rgba(99, 102, 241, 0.28)',
             }}
           >
             C
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.9 }}>
             <Typography
               variant="h6"
               component="span"
               sx={{
                 fontWeight: 700,
                 color: '#1e293b',
-                fontSize: { xs: '1rem', sm: '1.25rem' },
-                letterSpacing: '-0.5px',
+                fontSize: { xs: '1rem', sm: '1.2rem' },
+                letterSpacing: '-0.4px',
               }}
             >
               Caelus
             </Typography>
-            <Typography
-              component="a"
-              href="https://cometa.fr"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Chip
+              label="DEMO"
+              size="small"
               sx={{
-                fontSize: '0.75rem',
-                fontWeight: 500,
-                color: '#64748b',
-                textDecoration: 'none',
-                display: { xs: 'none', sm: 'inline-flex' },
-                alignItems: 'center',
-                gap: '3px',
-                px: 0.8,
-                py: 0.2,
-                borderRadius: '12px',
-                backgroundColor: '#f1f5f9',
-                border: '1px solid #e2e8f0',
-                transition: 'all 0.2s ease',
-                '&:hover': {
-                  color: '#6366f1',
-                  borderColor: '#c7d2fe',
-                  backgroundColor: '#eef2ff',
-                },
+                height: 22,
+                fontSize: '0.68rem',
+                fontWeight: 700,
+                letterSpacing: '0.06em',
+                color: '#4f46e5',
+                backgroundColor: '#eef2ff',
+                border: '1px solid #c7d2fe',
               }}
-            >
-              <span>by</span>
-              <strong style={{ fontWeight: 700, color: '#1e293b' }}>Cometa</strong>
-              <span style={{ fontSize: '0.65rem' }}>↗</span>
-            </Typography>
+            />
           </Box>
         </Box>
 
@@ -117,8 +109,8 @@ const Navbar: React.FC<NavbarProps> = ({
             position: { xs: 'relative', md: 'absolute' },
             left: { md: '50%' },
             transform: { md: 'translateX(-50%)' },
-            width: { xs: '48%', md: '100%' },
-            maxWidth: '500px',
+            width: { xs: '42%', md: '100%' },
+            maxWidth: '460px',
             display: 'flex',
             justifyContent: 'center',
           }}
@@ -134,28 +126,56 @@ const Navbar: React.FC<NavbarProps> = ({
           )}
         </Box>
 
-        {/* Right - Demo Status Badge & Language */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Tooltip title="Démonstration interactive publique avec données géospatiales d'Avignon">
-            <Chip
-              icon={<BoltIcon sx={{ fontSize: '15px !important', color: '#ca8a04 !important' }} />}
-              label="Démo • Avignon"
-              size="small"
-              sx={{
-                display: { xs: 'none', sm: 'inline-flex' },
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                backgroundColor: 'rgba(234, 179, 8, 0.12)',
-                color: '#854d0e',
-                border: '1px solid rgba(234, 179, 8, 0.35)',
-                transition: 'all 0.2s ease',
-                '&:hover': {
-                  transform: 'translateY(-1px)',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-                },
-              }}
-            />
-          </Tooltip>
+        {/* Right - Guided Story Trigger & Language */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          {onToggleStory && (
+            <Tooltip
+              title={
+                isStoryOpen
+                  ? (isFr ? 'Fermer la visite guidée' : 'Exit guided story')
+                  : (isFr ? 'Lancer la visite guidée interactive (mode StoryMaps)' : 'Launch interactive StoryMaps guided tour')
+              }
+            >
+              <Button
+                size="small"
+                variant={isStoryOpen ? 'outlined' : 'contained'}
+                startIcon={<AutoStoriesIcon sx={{ fontSize: 16 }} />}
+                onClick={onToggleStory}
+                sx={{
+                  borderRadius: '10px',
+                  px: 1.5,
+                  py: 0.6,
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                  ...(isStoryOpen
+                    ? {
+                        color: '#4f46e5',
+                        borderColor: '#c7d2fe',
+                        backgroundColor: '#eef2ff',
+                        '&:hover': {
+                          borderColor: '#818cf8',
+                          backgroundColor: '#e0e7ff',
+                        },
+                      }
+                    : {
+                        background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                        color: '#ffffff',
+                        boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+                        '&:hover': {
+                          background: 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)',
+                          boxShadow: '0 6px 16px rgba(79, 70, 229, 0.35)',
+                        },
+                      }),
+                }}
+              >
+                {isStoryOpen
+                  ? (isFr ? 'Exploration libre' : 'Free Explore')
+                  : (isFr ? 'Visite guidée' : 'Guided Story')}
+              </Button>
+            </Tooltip>
+          )}
           <LanguageSwitcher />
         </Box>
       </Box>

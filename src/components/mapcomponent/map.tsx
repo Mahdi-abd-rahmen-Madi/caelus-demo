@@ -290,11 +290,33 @@ export const MapComponent = ({
       });
     };
 
+    const handleStoryLayers = (e: Event) => {
+      const preset = (e as CustomEvent<Record<string, boolean | undefined>>).detail;
+      if (!preset) return;
+      setMapState((prev) => ({
+        ...prev,
+        showPCINetwork: preset.showPCINetwork ?? prev.showPCINetwork,
+        pciLayers: preset.showPCINetwork !== undefined ? { ...prev.pciLayers, main: preset.showPCINetwork } : prev.pciLayers,
+        showBDTOPONetwork: preset.showBDTOPONetwork ?? prev.showBDTOPONetwork,
+        bdtopoLayers: preset.showBDTOPONetwork !== undefined ? { ...prev.bdtopoLayers, buildings: preset.showBDTOPONetwork } : prev.bdtopoLayers,
+        showPluNetwork: preset.showPluNetwork ?? prev.showPluNetwork,
+        pluLayers: preset.pluZoning !== undefined ? { ...prev.pluLayers, 'zoning-sectors': preset.pluZoning } : prev.pluLayers,
+        showPprnPerimetreInond: preset.showPprnPerimetreInond ?? prev.showPprnPerimetreInond,
+        showPprnSeisme: preset.showPprnSeisme ?? prev.showPprnSeisme,
+        showCanalisationsNetwork: preset.showCanalisationsNetwork ?? prev.showCanalisationsNetwork,
+        showSevesoInstallationsVector: preset.showSevesoInstallationsVector ?? prev.showSevesoInstallationsVector,
+        rteTensionMode: preset.rteTensionMode ?? prev.rteTensionMode,
+        showRailwayNetwork: preset.showRailwayNetwork ?? prev.showRailwayNetwork,
+      }));
+    };
+
     window.addEventListener('caelus:toggle-parcelles', handleToggleParcelles);
     window.addEventListener('caelus:toggle-risques', handleToggleRisques);
+    window.addEventListener('caelus:story-layers', handleStoryLayers);
     return () => {
       window.removeEventListener('caelus:toggle-parcelles', handleToggleParcelles);
       window.removeEventListener('caelus:toggle-risques', handleToggleRisques);
+      window.removeEventListener('caelus:story-layers', handleStoryLayers);
     };
   }, []);
 

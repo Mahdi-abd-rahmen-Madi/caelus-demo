@@ -5,7 +5,7 @@ import { QuickActions } from '../components/mapcomponent/QuickActions';
 import ScaleControl from '../components/mapcomponent/ScaleControl';
 import { Search } from '../components/mapcomponent/Search';
 import { SidePanel } from '../components/mapcomponent/sidepanel';
-import WelcomeExplanation from '../components/WelcomeExplanation';
+import StoryTour from '../components/StoryTour';
 import { useAppState } from '../context/AppStateContext';
 import { useDashboardState } from '../context/AppStateSelectors';
 import { getParcelDetailWithGeorisques } from '../services/api';
@@ -19,7 +19,7 @@ const DashboardContent = () => {
   const [mapCenter, setMapCenter] = useState<[number, number]>([0, 0]);
   const [isCriteriasOpen, setIsCriteriasOpen] = useState(false);
   const [isSidePanelCollapsed, setIsSidePanelCollapsed] = useState(true);
-  const [showWelcome, setShowWelcome] = useState(false);
+  const [isStoryOpen, setIsStoryOpen] = useState(true);
   const [showGrid, setShowGrid] = useState(false);
   const [quickLayersState, setQuickLayersState] = useState({ parcelles: false, risques: false });
 
@@ -165,21 +165,9 @@ const DashboardContent = () => {
     };
   }, [mapInstance, showGrid]);
 
-  // Check for first visit on component mount
-  useEffect(() => {
-    const hasVisitedBefore = localStorage.getItem('caelus-demo-visited');
-    if (!hasVisitedBefore) {
-      setShowWelcome(true);
-    }
+  const handleStoryApplyGrid = useCallback((visible: boolean) => {
+    setShowGrid(visible);
   }, []);
-
-  // Handle welcome dialog close
-  const handleWelcomeClose = (permanent: boolean = false) => {
-    setShowWelcome(false);
-    if (permanent) {
-      localStorage.setItem('caelus-demo-visited', 'true');
-    }
-  };
 
   // Pin drop state - managed here and passed to SidePanel and Map
   const [isPinMode, setIsPinMode] = useState(false);
@@ -589,6 +577,8 @@ const DashboardContent = () => {
         setSearchQuery={setSearchQuery}
         onLocationSelect={memoizedHandlers.handleLocationSelect}
         onSearchTrigger={(loc) => memoizedHandlers.handleSearchTrigger(loc, radius)}
+        isStoryOpen={isStoryOpen}
+        onToggleStory={() => setIsStoryOpen((prev) => !prev)}
       />
 
       {/* Map Section - Full-bleed with navbar offset */}
@@ -689,10 +679,12 @@ const DashboardContent = () => {
         onSearchTrigger={memoizedHandlers.handleSearchTrigger}
       />
 
-      {/* Welcome Explanation */}
-      <WelcomeExplanation
-        open={showWelcome}
-        onClose={handleWelcomeClose}
+      {/* ArcGIS StoryMaps-style Guided Visit */}
+      <StoryTour
+        open={isStoryOpen}
+        mapInstance={mapInstance}
+        onClose={() => setIsStoryOpen(false)}
+        onApplyGrid={handleStoryApplyGrid}
       />
 
     </Box>

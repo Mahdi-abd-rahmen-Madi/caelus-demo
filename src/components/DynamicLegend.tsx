@@ -87,8 +87,18 @@ const DynamicLegend: React.FC<DynamicLegendProps> = ({
       const customEvent = e as CustomEvent<{ isHovered: boolean }>;
       setIsSidePanelActive(Boolean(customEvent.detail?.isHovered));
     };
+    const handleStoryState = (e: Event) => {
+      const customEvent = e as CustomEvent<{ open: boolean }>;
+      if (customEvent.detail?.open) {
+        setIsMinimized(true);
+      }
+    };
     window.addEventListener('caelus:sidepanel-hover', handleSidePanelHover);
-    return () => window.removeEventListener('caelus:sidepanel-hover', handleSidePanelHover);
+    window.addEventListener('caelus:story-open', handleStoryState);
+    return () => {
+      window.removeEventListener('caelus:sidepanel-hover', handleSidePanelHover);
+      window.removeEventListener('caelus:story-open', handleStoryState);
+    };
   }, []);
 
   useEffect(() => {
