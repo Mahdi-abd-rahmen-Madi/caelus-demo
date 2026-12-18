@@ -22,6 +22,7 @@ import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import StraightenRoundedIcon from '@mui/icons-material/StraightenRounded';
 import ArchitectureRoundedIcon from '@mui/icons-material/ArchitectureRounded';
+import CellTowerRoundedIcon from '@mui/icons-material/CellTowerRounded';
 import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
 import { useTranslation } from 'react-i18next';
 
@@ -38,6 +39,8 @@ export interface StoryLayerPreset {
   showRailwayNetwork?: boolean;
 }
 
+export type SneakPeekMode = 'none' | 'telecom' | 'water' | 'project';
+
 interface StoryChapter {
   id: string;
   accent: string;
@@ -52,6 +55,7 @@ interface StoryChapter {
   showGrid?: boolean;
   showStoryRing?: boolean;
   showStoryMeasure?: boolean;
+  defaultSneakPeek?: SneakPeekMode;
   en: {
     eyebrow: string;
     title: string;
@@ -314,6 +318,47 @@ const STORY_CHAPTERS: StoryChapter[] = [
     },
   },
   {
+    id: 'sneak-peek',
+    accent: '#06b6d4',
+    icon: <CellTowerRoundedIcon sx={{ fontSize: 18, color: '#ffffff' }} />,
+    camera: {
+      center: [4.825, 43.942],
+      zoom: 13.0,
+      pitch: 34,
+      bearing: -10,
+    },
+    layers: {
+      showPCINetwork: false,
+      showBDTOPONetwork: false,
+      showPluNetwork: false,
+      pluZoning: false,
+      showPprnPerimetreInond: false,
+      showPprnSeisme: false,
+      showInondationV1: false,
+      showCanalisationsNetwork: false,
+      rteTensionMode: true,
+      showRailwayNetwork: false,
+    },
+    showGrid: false,
+    defaultSneakPeek: 'telecom',
+    en: {
+      eyebrow: '07 • BACKEND CAPABILITIES SNEAK PEEK',
+      title: 'Telecom, Cooling Water, Projects & PDF Reports',
+      body: 'In production, a private PostGIS + Go MVT + Celery backend unlocks telecom fiber/5G layers, cooling-water intakes, multi-parcel scoring, and 10+ page PDF dossiers. Switch the illustrative map previews below:',
+      highlightLabel: 'Illustrative Preview',
+      highlightValue: 'Sanitized preview — real datasets live in private PostGIS',
+      stack: ['ARCEP Fiber & 5G', 'BNPE / STEP Cooling', 'PostGIS Projects', 'Celery PDFs'],
+    },
+    fr: {
+      eyebrow: '07 • APERÇU CAPACITÉS BACKEND',
+      title: 'Télécoms, Eau/Cooling, Projets & Rapports PDF',
+      body: 'En production, le backend privé PostGIS + Go MVT + Celery débloque la fibre ARCEP/5G, les sources d’eau (BNPE/STEP), les projets multi-parcelles et les rapports PDF. Testez les aperçus illustratifs :',
+      highlightLabel: 'Aperçu illustratif',
+      highlightValue: 'Aperçu anonymisé — données complètes dans PostGIS privé',
+      stack: ['Fibre ARCEP & 5G', 'Eau BNPE / STEP', 'Projets PostGIS', 'PDF Celery'],
+    },
+  },
+  {
     id: 'architecture',
     accent: '#8b5cf6',
     icon: <ArchitectureRoundedIcon sx={{ fontSize: 18, color: '#ffffff' }} />,
@@ -337,7 +382,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
     },
     showGrid: false,
     en: {
-      eyebrow: '07 • PRODUCTION ARCHITECTURE',
+      eyebrow: '08 • PRODUCTION ARCHITECTURE',
       title: 'Full-Stack Geospatial Engineering — Explore Freely',
       body: 'Here all key layers come together—RTE high-voltage grid, rail corridors, pipelines, and flood zones. Behind this zero-backend demo sits a full production stack: Django/DRF + PostGIS, a Go vector tile server, Celery workers, and Docker/Caddy.',
       highlightLabel: 'Full Production Stack',
@@ -345,7 +390,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       stack: ['Django/DRF', 'PostGIS', 'Go MVT', 'Celery', 'Caddy'],
     },
     fr: {
-      eyebrow: '07 • ARCHITECTURE DE PRODUCTION',
+      eyebrow: '08 • ARCHITECTURE DE PRODUCTION',
       title: 'Ingénierie SIG Full-Stack — À Vous d’Explorer',
       body: 'Toutes les couches clés réunies : réseau haute tension RTE, rail, canalisations et zones inondables. Derrière cette démo autonome : Django/DRF + PostGIS, serveur de tuiles Go, workers Celery et Docker/Caddy.',
       highlightLabel: 'Stack de production',
@@ -362,9 +407,12 @@ interface StoryTourProps {
   onApplyGrid?: (visible: boolean) => void;
   onApplyStoryRing?: (visible: boolean) => void;
   onApplyStoryMeasure?: (visible: boolean) => void;
+  onApplySneakPeek?: (mode: SneakPeekMode) => void;
+  onOpenCapabilitiesModal?: (feature?: string) => void;
   isGridActive?: boolean;
   isStoryRingActive?: boolean;
   isStoryMeasureActive?: boolean;
+  sneakPeekMode?: SneakPeekMode;
 }
 
 export const StoryTour: React.FC<StoryTourProps> = memo(({
@@ -374,9 +422,12 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
   onApplyGrid,
   onApplyStoryRing,
   onApplyStoryMeasure,
+  onApplySneakPeek,
+  onOpenCapabilitiesModal,
   isGridActive = false,
   isStoryRingActive = false,
   isStoryMeasureActive = false,
+  sneakPeekMode = 'none',
 }) => {
   const { i18n } = useTranslation();
   const isFr = i18n.language?.startsWith('fr');
@@ -412,6 +463,9 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
     if (onApplyStoryMeasure) {
       onApplyStoryMeasure(Boolean(chapter.showStoryMeasure));
     }
+    if (onApplySneakPeek) {
+      onApplySneakPeek(chapter.defaultSneakPeek || 'none');
+    }
 
     if (mapInstance && typeof mapInstance.flyTo === 'function') {
       try {
@@ -427,7 +481,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
         // Ignore if map style is still initializing
       }
     }
-  }, [open, stepIndex, chapter, mapInstance, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure]);
+  }, [open, stepIndex, chapter, mapInstance, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure, onApplySneakPeek]);
 
   // Auto-play slideshow timer
   useEffect(() => {
@@ -453,9 +507,10 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
       onApplyGrid?.(false);
       onApplyStoryRing?.(false);
       onApplyStoryMeasure?.(false);
+      onApplySneakPeek?.('none');
       onClose();
     }
-  }, [stepIndex, onClose, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure]);
+  }, [stepIndex, onClose, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure, onApplySneakPeek]);
 
   const handlePrev = useCallback(() => {
     setStepIndex((prev) => Math.max(0, prev - 1));
@@ -466,6 +521,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
     onApplyGrid?.(false);
     onApplyStoryRing?.(false);
     onApplyStoryMeasure?.(false);
+    onApplySneakPeek?.('none');
     if (mapInstance && typeof mapInstance.easeTo === 'function') {
       try {
         mapInstance.easeTo({ pitch: 0, bearing: 0, duration: 700 });
@@ -474,7 +530,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
       }
     }
     onClose();
-  }, [mapInstance, onClose, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure]);
+  }, [mapInstance, onClose, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure, onApplySneakPeek]);
 
   // Keyboard navigation for slideshow feel
   useEffect(() => {
@@ -646,8 +702,114 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
           {copy.body}
         </Typography>
 
-        {/* Highlight Banner or Interactive Toolkit Controls on Chapter 6 */}
-        {chapter.id === 'toolkit' ? (
+        {/* Highlight Banner or Interactive Controls on Chapters 6 & 7 */}
+        {chapter.id === 'sneak-peek' ? (
+          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0.85, mb: 1.15 }}>
+            {[
+              {
+                id: 'telecom' as const,
+                label: isFr ? 'Fibre & 5G' : 'Telecom & 5G',
+                badge: 'MVT',
+                color: '#06b6d4',
+                active: sneakPeekMode === 'telecom',
+                onClick: () => onApplySneakPeek?.(sneakPeekMode === 'telecom' ? 'none' : 'telecom'),
+              },
+              {
+                id: 'water' as const,
+                label: isFr ? 'Eau & Cooling' : 'Water Cooling',
+                badge: 'BNPE',
+                color: '#3b82f6',
+                active: sneakPeekMode === 'water',
+                onClick: () => onApplySneakPeek?.(sneakPeekMode === 'water' ? 'none' : 'water'),
+              },
+              {
+                id: 'project' as const,
+                label: isFr ? 'Projet Site' : 'Site Project',
+                badge: 'GIS',
+                color: '#10b981',
+                active: sneakPeekMode === 'project',
+                onClick: () => onApplySneakPeek?.(sneakPeekMode === 'project' ? 'none' : 'project'),
+              },
+              {
+                id: 'pdf' as const,
+                label: isFr ? 'Dossier PDF' : 'PDF Dossier',
+                badge: '10p+',
+                color: '#8b5cf6',
+                active: false,
+                onClick: () => onOpenCapabilitiesModal?.(isFr ? 'Rapports PDF (10+ pages)' : 'Automated Multi-Page PDF Dossiers'),
+              },
+            ].map((item) => (
+              <Box
+                key={item.id}
+                component="button"
+                type="button"
+                onClick={item.onClick}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 0.65,
+                  px: 1.1,
+                  py: 0.75,
+                  borderRadius: '10px',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  backgroundColor: item.active ? `${item.color}18` : '#f8fafc',
+                  border: item.active
+                    ? `1.5px solid ${item.color}`
+                    : '1px solid rgba(203, 213, 225, 0.9)',
+                  boxShadow: item.active ? `0 2px 10px ${item.color}30` : 'none',
+                  transition: 'all 0.16s ease',
+                  '&:hover': {
+                    borderColor: item.color,
+                    backgroundColor: `${item.color}12`,
+                  },
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
+                  <Box
+                    sx={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      backgroundColor: item.active ? item.color : '#cbd5e1',
+                      boxShadow: item.active ? `0 0 8px ${item.color}` : 'none',
+                      flexShrink: 0,
+                    }}
+                  />
+                  <Typography
+                    component="span"
+                    noWrap
+                    sx={{
+                      fontSize: '0.73rem',
+                      fontWeight: 600,
+                      color: item.active ? '#0f172a' : '#475569',
+                    }}
+                  >
+                    {item.label}
+                  </Typography>
+                </Box>
+                <Box
+                  component="span"
+                  sx={{
+                    px: 0.55,
+                    py: 0.15,
+                    borderRadius: '5px',
+                    backgroundColor: item.active ? item.color : '#e2e8f0',
+                    color: item.active ? '#ffffff' : '#334155',
+                    fontSize: '0.62rem',
+                    fontWeight: 700,
+                    fontFamily: 'monospace',
+                    lineHeight: 1.1,
+                    flexShrink: 0,
+                  }}
+                >
+                  {item.badge}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        ) : chapter.id === 'toolkit' ? (
           <Box
             sx={{
               display: 'grid',

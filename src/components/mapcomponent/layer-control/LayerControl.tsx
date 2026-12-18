@@ -1,7 +1,8 @@
 import LayersIcon from '@mui/icons-material/Layers';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { Box, Chip, Divider, Paper, Typography } from '@mui/material';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import { Box, Chip, Divider, Paper, Tooltip, Typography } from '@mui/material';
 import React, { memo, useMemo, useRef, useState } from 'react';
 import { MAP_CONFIG } from '../../../config/mapConfig';
 import type { BaseMapType } from '../../../types/dashboard';
@@ -504,6 +505,79 @@ const LayerControl: React.FC<LayerControlProps> = ({
               showRiskTrackers={showRiskTrackers}
               onRiskTrackersToggle={onRiskTrackersToggle}
             />
+
+            {/* Backend-Powered Production Layers (Sneak Peek) */}
+            <Box sx={{ mt: 1.5, px: 1, pb: 2 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.45,
+                  p: 1,
+                  backgroundColor: 'rgba(99, 102, 241, 0.05)',
+                  borderRadius: '12px',
+                  border: '1px dashed rgba(99, 102, 241, 0.3)',
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 0.5, mb: 0.35 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+                    <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#6366f1' }} />
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        fontSize: '10.5px',
+                        fontWeight: 700,
+                        color: '#4f46e5',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      Full Stack (Backend)
+                    </Typography>
+                  </Box>
+                  <LockOutlinedIcon sx={{ fontSize: 13, color: '#6366f1' }} />
+                </Box>
+                {[
+                  { label: 'Fibre ARCEP & ANFR 5G', color: '#06b6d4' },
+                  { label: 'Eau & Cooling (BNPE/STEP)', color: '#3b82f6' },
+                  { label: 'Natura 2000 & SUP', color: '#10b981' },
+                  { label: 'Rapports PDF (10+ pages)', color: '#8b5cf6' },
+                ].map((item) => (
+                  <Tooltip key={item.label} title="Cliquer pour voir l'aperçu architecture backend" placement="left">
+                    <Box
+                      onClick={() =>
+                        window.dispatchEvent(
+                          new CustomEvent('caelus:open-capabilities-modal', {
+                            detail: { feature: item.label },
+                          })
+                        )
+                      }
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        px: 1,
+                        py: 0.55,
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                        '&:hover': {
+                          backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        },
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.85, minWidth: 0 }}>
+                        <Box sx={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: item.color, flexShrink: 0 }} />
+                        <Typography variant="caption" noWrap sx={{ fontSize: '11px', fontWeight: 500, color: '#475569' }}>
+                          {item.label}
+                        </Typography>
+                      </Box>
+                      <LockOutlinedIcon sx={{ fontSize: 13, color: '#94a3b8', flexShrink: 0 }} />
+                    </Box>
+                  </Tooltip>
+                ))}
+              </Box>
+            </Box>
           </>
         )}
       </Box>
