@@ -15,6 +15,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ExploreRoundedIcon from '@mui/icons-material/ExploreRounded';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import LayersRoundedIcon from '@mui/icons-material/LayersRounded';
+import ApartmentRoundedIcon from '@mui/icons-material/ApartmentRounded';
 import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
@@ -109,18 +110,18 @@ const STORY_CHAPTERS: StoryChapter[] = [
     },
   },
   {
-    id: 'cadastre',
-    accent: '#14b8a6',
+    id: 'plu',
+    accent: '#e11d48',
     icon: <LayersRoundedIcon sx={{ fontSize: 18, color: '#ffffff' }} />,
     camera: {
       center: [4.832, 43.938],
-      zoom: 14.6,
-      pitch: 38,
-      bearing: -16,
+      zoom: 14.0,
+      pitch: 20,
+      bearing: -12,
     },
     layers: {
-      showPCINetwork: true,
-      showBDTOPONetwork: true,
+      showPCINetwork: false,
+      showBDTOPONetwork: false,
       showPluNetwork: true,
       pluZoning: true,
       showPprnPerimetreInond: false,
@@ -132,20 +133,60 @@ const STORY_CHAPTERS: StoryChapter[] = [
     },
     showGrid: false,
     en: {
-      eyebrow: '02 • CADASTRE & URBAN ZONING',
-      title: 'Parcel-Level Precision: IGN Cadastre & PLU',
-      body: 'Zooming into Avignon’s industrial belt, Caelus streams official IGN PCI cadastral parcels, BD TOPO building footprints, and PLU urban zoning sectors—allowing engineers to isolate buildable industrial land immediately.',
-      highlightLabel: 'Active Layers',
-      highlightValue: 'IGN PCI Parcels • BD TOPO • PLU Zoning Sectors',
-      stack: ['MVT Vector Tiles', 'Zstd WASM', 'Go Tile Server', 'Viewport Culling'],
+      eyebrow: '02 • URBAN ZONING (PLU)',
+      title: 'Macro Zoning: Isolating Industrial & Economic Land',
+      body: 'At district scale, Caelus overlays official PLU urban planning sectors (UE, UH, UTC, UF) so site-selection teams immediately separate buildable industrial corridors from agricultural or protected zones.',
+      highlightLabel: 'Active Layer (District Scale)',
+      highlightValue: 'PLU Zoning Sectors (GPU / Géoportail de l’Urbanisme)',
+      stack: ['PLU Zoning WMS', 'GPU Regulatory Data', 'District Screening'],
     },
     fr: {
-      eyebrow: '02 • CADASTRE & URBANISME',
-      title: 'Précision Parcellaire : Cadastre IGN & Zonage PLU',
-      body: 'En zoomant sur le corridor industriel d’Avignon, Caelus affiche les parcelles cadastrales IGN PCI, les bâtiments BD TOPO et les zones PLU pour identifier instantanément les terrains industriels constructibles.',
-      highlightLabel: 'Couches actives',
-      highlightValue: 'Parcelles IGN PCI • BD TOPO • Zonage PLU',
-      stack: ['Tuiles Vectorielles MVT', 'Zstd WASM', 'Serveur Go', 'Viewport Culling'],
+      eyebrow: '02 • ZONAGE URBAIN (PLU)',
+      title: 'Zonage Macro : Isoler les Zones Industrielles',
+      body: 'À l’échelle du quartier, Caelus affiche les secteurs réglementaires du PLU (UE, UH, UTC, UF) pour distinguer immédiatement les corridors économiques et industriels des zones agricoles ou protégées.',
+      highlightLabel: 'Couche active (Échelle quartier)',
+      highlightValue: 'Zonage PLU (Géoportail de l’Urbanisme)',
+      stack: ['WMS Zonage PLU', 'Données GPU', 'Filtrage Réglementaire'],
+    },
+  },
+  {
+    id: 'cadastre',
+    accent: '#14b8a6',
+    icon: <ApartmentRoundedIcon sx={{ fontSize: 18, color: '#ffffff' }} />,
+    camera: {
+      center: [4.8335, 43.9375],
+      zoom: 16.8,
+      pitch: 42,
+      bearing: -18,
+    },
+    layers: {
+      showPCINetwork: true,
+      showBDTOPONetwork: true,
+      showPluNetwork: false,
+      pluZoning: false,
+      showPprnPerimetreInond: false,
+      showPprnSeisme: false,
+      showInondationV1: false,
+      showCanalisationsNetwork: false,
+      rteTensionMode: false,
+      showRailwayNetwork: false,
+    },
+    showGrid: false,
+    en: {
+      eyebrow: '03 • CADASTRE & BUILDINGS',
+      title: 'Parcel-Level Precision: IGN Cadastre & BD TOPO',
+      body: 'Flying down to 50 m scale reveals official IGN PCI cadastral parcel boundaries and BD TOPO building footprints directly over satellite imagery—enabling instant land-area and footprint inspection.',
+      highlightLabel: 'Active Layers (Parcel Scale)',
+      highlightValue: 'IGN PCI Cadastral Parcels • BD TOPO Building Footprints',
+      stack: ['MVT Vector Tiles', 'Zstd WASM', 'Go Tile Server', 'IGN Geoplateforme'],
+    },
+    fr: {
+      eyebrow: '03 • CADASTRE & BÂTIMENTS',
+      title: 'Précision Parcellaire : Cadastre IGN & BD TOPO',
+      body: 'En zoomant à l’échelle 50 m, les limites cadastrales IGN PCI et l’emprise des bâtiments BD TOPO s’affichent nettes sur l’imagerie satellite pour évaluer chaque terrain et entrepôt.',
+      highlightLabel: 'Couches actives (Échelle parcelle)',
+      highlightValue: 'Parcelles IGN PCI • Emprises Bâties BD TOPO',
+      stack: ['Tuiles Vectorielles MVT', 'Zstd WASM', 'Serveur Go', 'Géoplateforme IGN'],
     },
   },
   {
@@ -172,7 +213,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
     },
     showGrid: false,
     en: {
-      eyebrow: '03 • MULTI-HAZARD SCREENING',
+      eyebrow: '04 • MULTI-HAZARD SCREENING',
       title: 'Live BRGM Géorisques Hazard Intelligence',
       body: 'Mission-critical infrastructure cannot sit in high-risk zones. Caelus overlays live BRGM Géorisques WMS layers—Flood Risk (PPRN & Inondation), Seismic Zones, and Hazardous Pipelines—directly onto the map.',
       highlightLabel: 'Active Risk Layers',
@@ -180,7 +221,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       stack: ['BRGM WMS Engine', 'Priority Layer Queue', 'Dynamic Legend'],
     },
     fr: {
-      eyebrow: '03 • ANALYSE MULTI-RISQUES',
+      eyebrow: '04 • ANALYSE MULTI-RISQUES',
       title: 'Couches BRGM Géorisques en Temps Réel',
       body: 'Une infrastructure critique doit éviter toute exposition majeure. Caelus superpose en direct les couches BRGM Géorisques — Inondation (PPRN), Zones Inondables, Séisme et Canalisations.',
       highlightLabel: 'Risques affichés',
@@ -212,7 +253,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
     },
     showGrid: false,
     en: {
-      eyebrow: '04 • POWER & CONNECTIVITY',
+      eyebrow: '05 • POWER & CONNECTIVITY',
       title: 'RTE High-Voltage Grid & Rail Corridors',
       body: 'Grid capacity is the #1 bottleneck in European datacenter expansion. Caelus renders RTE high-voltage transmission networks alongside national railway corridors so teams can evaluate substation distance and fiber/transport access at a glance.',
       highlightLabel: 'Infrastructure Active',
@@ -220,7 +261,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       stack: ['Multi-Source GeoJSON', 'proj4 CRS', 'WebGL Styling'],
     },
     fr: {
-      eyebrow: '04 • ÉNERGIE & RÉSEAUX',
+      eyebrow: '05 • ÉNERGIE & RÉSEAUX',
       title: 'Réseau Haute Tension RTE & Corridors Ferroviaires',
       body: 'La capacité électrique est le premier goulot d’étranglement des datacenters. Caelus cartographie les lignes haute tension RTE et le réseau ferroviaire pour évaluer immédiatement la proximité des postes sources.',
       highlightLabel: 'Infrastructures actives',
@@ -252,7 +293,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
     },
     showGrid: true,
     en: {
-      eyebrow: '05 • SPATIAL ANALYSIS TOOLKIT',
+      eyebrow: '06 • SPATIAL ANALYSIS TOOLKIT',
       title: 'Interactive Buffers, Measurements & Live Geocoding',
       body: 'Analysts don’t just view maps—they measure. Notice the live metric grid overlay. Use the floating bottom dock for distance measurement (M), proximity buffer zones (B), metric grid (G), or search any French city in the top bar (/).',
       highlightLabel: 'Try Keyboard Shortcuts',
@@ -260,7 +301,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       stack: ['Geoplateforme Geocoder', 'Floating Glass Dock', 'Keyboard UX'],
     },
     fr: {
-      eyebrow: '05 • BOÎTE À OUTILS SIG',
+      eyebrow: '06 • BOÎTE À OUTILS SIG',
       title: 'Zones Tampons, Mesures & Géocodage en Direct',
       body: 'Les analystes mesurent directement sur la carte (observez le carroyage métrique actif). Utilisez le dock flottant en bas pour mesurer (M), tracer une zone tampon (B), afficher le carroyage (G) ou rechercher une adresse (/).',
       highlightLabel: 'Raccourcis clavier',
@@ -292,7 +333,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
     },
     showGrid: false,
     en: {
-      eyebrow: '06 • PRODUCTION ARCHITECTURE',
+      eyebrow: '07 • PRODUCTION ARCHITECTURE',
       title: 'Full-Stack Geospatial Engineering — Explore Freely',
       body: 'Behind this zero-backend portfolio demo sits a full production architecture: Django/DRF + PostGIS materialized views, a custom Go vector tile server, Celery async risk-scoring pipelines, and Caddy/Docker deployment. Jump into Free Explore to test every panel and layer.',
       highlightLabel: 'Full Production Stack',
@@ -300,7 +341,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       stack: ['Django/DRF', 'PostGIS', 'Go MVT', 'Celery', 'Caddy'],
     },
     fr: {
-      eyebrow: '06 • ARCHITECTURE DE PRODUCTION',
+      eyebrow: '07 • ARCHITECTURE DE PRODUCTION',
       title: 'Ingénierie SIG Full-Stack — À Vous d’Explorer',
       body: 'Derrière cette démo autonome se trouve une architecture complète : Django/DRF + vues matérialisées PostGIS, serveur de tuiles vectorielles en Go, workers Celery et déploiement Docker/Caddy. Passez en exploration libre pour tester toutes les couches.',
       highlightLabel: 'Stack de production',
