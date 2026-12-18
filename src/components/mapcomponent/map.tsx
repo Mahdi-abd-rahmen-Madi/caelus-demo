@@ -1469,6 +1469,7 @@ export const MapComponent = ({
         onBDTOPOLayerToggle={handleBDTOPOLayerToggle}
         // Risk Trackers handlers
         onRiskTrackersToggle={handleRiskTrackersToggle}
+        hidden={isStoryOpen}
       />
 
       {/* Georisque Rapport Download - positioned by component */}

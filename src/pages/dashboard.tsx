@@ -1,4 +1,5 @@
 import { Box, CircularProgress } from '@mui/material';
+import maplibregl from 'maplibre-gl';
 import { Suspense, lazy, useCallback, useMemo, useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import { QuickActions } from '../components/mapcomponent/QuickActions';
@@ -22,6 +23,7 @@ const DashboardContent = () => {
   const [isStoryOpen, setIsStoryOpen] = useState(true);
   const [showGrid, setShowGrid] = useState(false);
   const [showStoryRing, setShowStoryRing] = useState(false);
+  const [showStoryMeasure, setShowStoryMeasure] = useState(false);
   const [quickLayersState, setQuickLayersState] = useState({ parcelles: false, risques: false });
 
   useEffect(() => {
@@ -63,18 +65,26 @@ const DashboardContent = () => {
 
       switch (e.key.toLowerCase()) {
         case 'm':
-          setShowRulerTool((prev) => {
-            const next = !prev;
-            if (next) setShowBufferZone(false);
-            return next;
-          });
+          if (isStoryOpen) {
+            setShowStoryMeasure((prev) => !prev);
+          } else {
+            setShowRulerTool((prev) => {
+              const next = !prev;
+              if (next) setShowBufferZone(false);
+              return next;
+            });
+          }
           break;
         case 'b':
-          setShowBufferZone((prev) => {
-            const next = !prev;
-            if (next) setShowRulerTool(false);
-            return next;
-          });
+          if (isStoryOpen) {
+            setShowStoryRing((prev) => !prev);
+          } else {
+            setShowBufferZone((prev) => {
+              const next = !prev;
+              if (next) setShowRulerTool(false);
+              return next;
+            });
+          }
           break;
         case 'g':
           setShowGrid((prev) => !prev);
@@ -91,7 +101,7 @@ const DashboardContent = () => {
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [handleToggleFullscreen]);
+  }, [handleToggleFullscreen, isStoryOpen]);
 
   // Pure Metric Grid overlay on MapLibre (controlled solely by showGrid / G)
   useEffect(() => {
@@ -261,6 +271,113 @@ const DashboardContent = () => {
       mapInstance.off('styledata', renderRing);
     };
   }, [mapInstance, showStoryRing, isStoryOpen]);
+
+  // Interactive 1.60 km Distance Measurement showcase (controlled by Chapter 6 & M key during Story Mode)
+  useEffect(() => {
+    if (!mapInstance) return;
+    const measureSourceId = 'caelus-story-measure-source';
+    const measureLineId = 'caelus-story-measure-line';
+    const measurePointsId = 'caelus-story-measure-points';
+    let labelMarker: maplibregl.Marker | null = null;
+
+    const startPt: [number, number] = [4.8335, 43.9375];
+    const endPt: [number, number] = [4.8528, 43.9412];
+    const midPt: [number, number] = [(startPt[0] + endPt[0]) / 2, (startPt[1] + endPt[1]) / 2];
+
+    const renderMeasure = () => {
+      try {
+        if (!mapInstance.isStyleLoaded()) return;
+        const measureData = {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              geometry: { type: 'LineString', coordinates: [startPt, endPt] },
+              properties: { kind: 'line' },
+            },
+            {
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: startPt },
+              properties: { kind: 'pt' },
+            },
+            {
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: endPt },
+              properties: { kind: 'pt' },
+            },
+          ],
+        };
+
+        const existing = mapInstance.getSource(measureSourceId);
+        if (existing) {
+          existing.setData(measureData);
+        } else {
+          mapInstance.addSource(measureSourceId, { type: 'geojson', data: measureData });
+          mapInstance.addLayer({
+            id: measureLineId,
+            type: 'line',
+            source: measureSourceId,
+            filter: ['==', ['get', 'kind'], 'line'],
+            paint: {
+              'line-color': '#f59e0b',
+              'line-width': 4,
+              'line-dasharray': [2, 1.5],
+            },
+          });
+          mapInstance.addLayer({
+            id: measurePointsId,
+            type: 'circle',
+            source: measureSourceId,
+            filter: ['==', ['get', 'kind'], 'pt'],
+            paint: {
+              'circle-radius': 7,
+              'circle-color': '#f59e0b',
+              'circle-stroke-width': 3,
+              'circle-stroke-color': '#ffffff',
+            },
+          });
+        }
+
+        if (!labelMarker) {
+          const el = document.createElement('div');
+          el.style.cssText =
+            'background:rgba(15,23,42,0.92);color:#ffffff;padding:5px 11px;border-radius:999px;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;border:1.5px solid #f59e0b;box-shadow:0 6px 18px rgba(0,0,0,0.3);white-space:nowrap;pointer-events:none;';
+          el.textContent = '📏 1.60 km → RTE 225kV';
+          labelMarker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -8] })
+            .setLngLat(midPt)
+            .addTo(mapInstance);
+        }
+      } catch {
+        // Ignore while map style reloads
+      }
+    };
+
+    const cleanupMeasure = () => {
+      if (labelMarker) {
+        labelMarker.remove();
+        labelMarker = null;
+      }
+      try {
+        if (mapInstance.getLayer(measurePointsId)) mapInstance.removeLayer(measurePointsId);
+        if (mapInstance.getLayer(measureLineId)) mapInstance.removeLayer(measureLineId);
+        if (mapInstance.getSource(measureSourceId)) mapInstance.removeSource(measureSourceId);
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+
+    if (showStoryMeasure && isStoryOpen) {
+      renderMeasure();
+      mapInstance.on('styledata', renderMeasure);
+    } else {
+      cleanupMeasure();
+    }
+
+    return () => {
+      mapInstance.off('styledata', renderMeasure);
+      cleanupMeasure();
+    };
+  }, [mapInstance, showStoryMeasure, isStoryOpen]);
 
   const handleStoryApplyGrid = useCallback((visible: boolean) => {
     setShowGrid(visible);
@@ -741,27 +858,29 @@ const DashboardContent = () => {
         </Suspense>
       </Box>
 
-      {/* SidePanel with Hover-Peek & Edge Toggle */}
-      <SidePanel
-        tabValue={tabValue}
-        searchQuery={searchQuery}
-        radius={radius}
-        location={location}
-        onSearchClick={() => setIsCriteriasOpen(true)}
-        onFlyToParcel={memoizedHandlers.handleFlyToParcel}
-        enhancedFilters={enhancedFilters}
-        onEnhancedFilterChange={handleEnhancedFilterChange}
-        selectedZoneTypes={selectedZoneTypes}
-        onZoneTypeChange={handleZoneTypeChange}
-        onPinLocationChange={memoizedHandlers.handlePinLocationChange}
-        isPinMode={isPinMode}
-        pinLocation={pinLocation}
-        onTogglePinMode={handleTogglePinMode}
-        onRemovePin={handleRemovePin}
-        hasSearched={hasSearched}
-        isCollapsed={isSidePanelCollapsed}
-        onToggleCollapse={() => setIsSidePanelCollapsed((prev) => !prev)}
-      />
+      {/* SidePanel with Hover-Peek & Edge Toggle — hidden during Story Mode */}
+      {!isStoryOpen && (
+        <SidePanel
+          tabValue={tabValue}
+          searchQuery={searchQuery}
+          radius={radius}
+          location={location}
+          onSearchClick={() => setIsCriteriasOpen(true)}
+          onFlyToParcel={memoizedHandlers.handleFlyToParcel}
+          enhancedFilters={enhancedFilters}
+          onEnhancedFilterChange={handleEnhancedFilterChange}
+          selectedZoneTypes={selectedZoneTypes}
+          onZoneTypeChange={handleZoneTypeChange}
+          onPinLocationChange={memoizedHandlers.handlePinLocationChange}
+          isPinMode={isPinMode}
+          pinLocation={pinLocation}
+          onTogglePinMode={handleTogglePinMode}
+          onRemovePin={handleRemovePin}
+          hasSearched={hasSearched}
+          isCollapsed={isSidePanelCollapsed}
+          onToggleCollapse={() => setIsSidePanelCollapsed((prev) => !prev)}
+        />
+      )}
 
       {/* Native MapLibre Dynamic Scale Control */}
       <ScaleControl map={mapInstance} />
@@ -785,9 +904,14 @@ const DashboardContent = () => {
         onClose={() => {
           setIsStoryOpen(false);
           setShowStoryRing(false);
+          setShowStoryMeasure(false);
         }}
         onApplyGrid={handleStoryApplyGrid}
         onApplyStoryRing={setShowStoryRing}
+        onApplyStoryMeasure={setShowStoryMeasure}
+        isGridActive={showGrid}
+        isStoryRingActive={showStoryRing}
+        isStoryMeasureActive={showStoryMeasure}
       />
 
     </Box>

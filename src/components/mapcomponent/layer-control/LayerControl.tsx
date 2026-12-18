@@ -99,6 +99,7 @@ interface LayerControlProps {
   onPCILayerToggle: (layer: string, visible: boolean) => void;
   onBDTOPONetworkToggle: (visible: boolean) => void;
   onBDTOPOLayerToggle: (layer: string, visible: boolean) => void;
+  hidden?: boolean;
 }
 
 const LayerControl: React.FC<LayerControlProps> = ({
@@ -178,7 +179,8 @@ const LayerControl: React.FC<LayerControlProps> = ({
   onPCINetworkToggle,
   onPCILayerToggle,
   onBDTOPONetworkToggle,
-  onBDTOPOLayerToggle
+  onBDTOPOLayerToggle,
+  hidden = false
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isHoverPeeked, setIsHoverPeeked] = useState(false);
@@ -246,6 +248,10 @@ const LayerControl: React.FC<LayerControlProps> = ({
       setIsHoverPeeked(false);
     }, 300);
   };
+
+  if (hidden) {
+    return null;
+  }
 
   return (
     <Box

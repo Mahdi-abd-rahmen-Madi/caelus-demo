@@ -51,6 +51,7 @@ interface StoryChapter {
   layers: StoryLayerPreset;
   showGrid?: boolean;
   showStoryRing?: boolean;
+  showStoryMeasure?: boolean;
   en: {
     eyebrow: string;
     title: string;
@@ -292,23 +293,24 @@ const STORY_CHAPTERS: StoryChapter[] = [
       rteTensionMode: true,
       showRailwayNetwork: false,
     },
-    showGrid: true,
+    showGrid: false,
     showStoryRing: true,
+    showStoryMeasure: true,
     en: {
       eyebrow: '06 • SPATIAL ANALYSIS TOOLKIT',
-      title: 'Interactive Buffers, Measurements & Live Geocoding',
-      body: 'Analysts don’t just view maps—they measure. Notice the live 1 km proximity buffer ring and metric grid centered on Avignon’s industrial hub. Use the floating dock below for distance measurement (M), buffers (B), grid (G), or search (Ctrl+F / /).',
-      highlightLabel: 'Try Keyboard Shortcuts',
-      highlightValue: 'M = Ruler • B = Buffer • G = Grid • Ctrl+F or / = Search',
-      stack: ['Geoplateforme Geocoder', 'Floating Glass Dock', 'Keyboard UX'],
+      title: 'Interactive Distance, Buffers & Live Shortcuts',
+      body: 'Analysts measure directly on the map—see the 1.60 km link to the RTE 225kV corridor and the 1 km buffer ring. Toggle any tool below or press its keyboard shortcut to test it live:',
+      highlightLabel: 'Interactive Live Controls',
+      highlightValue: 'Click any control below or press its shortcut key',
+      stack: ['Distance Vector', 'Proximity Buffer', 'Geoplateforme Search'],
     },
     fr: {
       eyebrow: '06 • BOÎTE À OUTILS SIG',
-      title: 'Zones Tampons, Mesures & Géocodage en Direct',
-      body: 'Les analystes mesurent directement sur la carte : observez le rayon tampon de 1 km et le carroyage métrique sur la zone industrielle d’Avignon. Utilisez le dock en bas pour mesurer (M), tracer un tampon (B) ou chercher (Ctrl+F / /).',
-      highlightLabel: 'Raccourcis clavier',
-      highlightValue: 'M = Règle • B = Tampon • G = Grille • Ctrl+F ou / = Recherche',
-      stack: ['Géocodeur Géoplateforme', 'Dock Flottant', 'Ergonomie Clavier'],
+      title: 'Mesure de Distance, Tampons & Raccourcis Live',
+      body: 'Les analystes mesurent en direct : observez la distance de 1,60 km vers le corridor RTE 225kV et le rayon tampon de 1 km. Activez les outils ci-dessous ou via les raccourcis clavier :',
+      highlightLabel: 'Contrôles interactifs en direct',
+      highlightValue: 'Cliquez sur un outil ou utilisez son raccourci clavier',
+      stack: ['Mesure Distance', 'Zone Tampon', 'Recherche Géoplateforme'],
     },
   },
   {
@@ -359,6 +361,10 @@ interface StoryTourProps {
   onClose: () => void;
   onApplyGrid?: (visible: boolean) => void;
   onApplyStoryRing?: (visible: boolean) => void;
+  onApplyStoryMeasure?: (visible: boolean) => void;
+  isGridActive?: boolean;
+  isStoryRingActive?: boolean;
+  isStoryMeasureActive?: boolean;
 }
 
 export const StoryTour: React.FC<StoryTourProps> = memo(({
@@ -367,6 +373,10 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
   onClose,
   onApplyGrid,
   onApplyStoryRing,
+  onApplyStoryMeasure,
+  isGridActive = false,
+  isStoryRingActive = false,
+  isStoryMeasureActive = false,
 }) => {
   const { i18n } = useTranslation();
   const isFr = i18n.language?.startsWith('fr');
@@ -399,6 +409,9 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
     if (onApplyStoryRing) {
       onApplyStoryRing(Boolean(chapter.showStoryRing));
     }
+    if (onApplyStoryMeasure) {
+      onApplyStoryMeasure(Boolean(chapter.showStoryMeasure));
+    }
 
     if (mapInstance && typeof mapInstance.flyTo === 'function') {
       try {
@@ -414,7 +427,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
         // Ignore if map style is still initializing
       }
     }
-  }, [open, stepIndex, chapter, mapInstance, onApplyGrid, onApplyStoryRing]);
+  }, [open, stepIndex, chapter, mapInstance, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure]);
 
   // Auto-play slideshow timer
   useEffect(() => {
@@ -439,9 +452,10 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
       setIsPlaying(false);
       onApplyGrid?.(false);
       onApplyStoryRing?.(false);
+      onApplyStoryMeasure?.(false);
       onClose();
     }
-  }, [stepIndex, onClose, onApplyGrid, onApplyStoryRing]);
+  }, [stepIndex, onClose, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure]);
 
   const handlePrev = useCallback(() => {
     setStepIndex((prev) => Math.max(0, prev - 1));
@@ -451,6 +465,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
     setIsPlaying(false);
     onApplyGrid?.(false);
     onApplyStoryRing?.(false);
+    onApplyStoryMeasure?.(false);
     if (mapInstance && typeof mapInstance.easeTo === 'function') {
       try {
         mapInstance.easeTo({ pitch: 0, bearing: 0, duration: 700 });
@@ -459,7 +474,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
       }
     }
     onClose();
-  }, [mapInstance, onClose, onApplyGrid, onApplyStoryRing]);
+  }, [mapInstance, onClose, onApplyGrid, onApplyStoryRing, onApplyStoryMeasure]);
 
   // Keyboard navigation for slideshow feel
   useEffect(() => {
@@ -631,42 +646,153 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
           {copy.body}
         </Typography>
 
-        {/* Highlight Banner */}
-        <Box
-          sx={{
-            p: 1,
-            borderRadius: '10px',
-            backgroundColor: '#f8fafc',
-            border: '1px solid rgba(226, 232, 240, 0.9)',
-            mb: 1.15,
-          }}
-        >
-          <Typography
-            variant="caption"
+        {/* Highlight Banner or Interactive Toolkit Controls on Chapter 6 */}
+        {chapter.id === 'toolkit' ? (
+          <Box
             sx={{
-              display: 'block',
-              fontSize: '0.67rem',
-              fontWeight: 700,
-              color: '#64748b',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              mb: 0.25,
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 0.85,
+              mb: 1.15,
             }}
           >
-            {copy.highlightLabel}
-          </Typography>
-          <Typography
-            variant="caption"
+            {[
+              {
+                keycap: 'M',
+                label: isFr ? 'Distance 1,6 km' : '1.60 km Ruler',
+                color: '#f59e0b',
+                active: isStoryMeasureActive,
+                onClick: () => onApplyStoryMeasure?.(!isStoryMeasureActive),
+              },
+              {
+                keycap: 'B',
+                label: isFr ? 'Tampon 1 km' : '1 km Buffer',
+                color: '#10b981',
+                active: isStoryRingActive,
+                onClick: () => onApplyStoryRing?.(!isStoryRingActive),
+              },
+              {
+                keycap: 'G',
+                label: isFr ? 'Carroyage' : 'Metric Grid',
+                color: '#3b82f6',
+                active: isGridActive,
+                onClick: () => onApplyGrid?.(!isGridActive),
+              },
+              {
+                keycap: 'Ctrl+F',
+                label: isFr ? 'Chercher ville' : 'Search City',
+                color: '#6366f1',
+                active: false,
+                onClick: () => window.dispatchEvent(new CustomEvent('caelus:focusSearch')),
+              },
+            ].map((ctrl) => (
+              <Box
+                key={ctrl.keycap}
+                component="button"
+                type="button"
+                onClick={ctrl.onClick}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 0.75,
+                  px: 1.1,
+                  py: 0.75,
+                  borderRadius: '10px',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  backgroundColor: ctrl.active ? `${ctrl.color}18` : '#f8fafc',
+                  border: ctrl.active
+                    ? `1.5px solid ${ctrl.color}`
+                    : '1px solid rgba(203, 213, 225, 0.9)',
+                  boxShadow: ctrl.active ? `0 2px 10px ${ctrl.color}30` : 'none',
+                  transition: 'all 0.16s ease',
+                  '&:hover': {
+                    borderColor: ctrl.color,
+                    backgroundColor: `${ctrl.color}12`,
+                  },
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
+                  <Box
+                    sx={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      backgroundColor: ctrl.active ? ctrl.color : '#cbd5e1',
+                      boxShadow: ctrl.active ? `0 0 8px ${ctrl.color}` : 'none',
+                      flexShrink: 0,
+                    }}
+                  />
+                  <Typography
+                    component="span"
+                    noWrap
+                    sx={{
+                      fontSize: '0.73rem',
+                      fontWeight: 600,
+                      color: ctrl.active ? '#0f172a' : '#475569',
+                    }}
+                  >
+                    {ctrl.label}
+                  </Typography>
+                </Box>
+                <Box
+                  component="span"
+                  sx={{
+                    px: 0.55,
+                    py: 0.15,
+                    borderRadius: '5px',
+                    backgroundColor: ctrl.active ? ctrl.color : '#e2e8f0',
+                    color: ctrl.active ? '#ffffff' : '#334155',
+                    fontSize: '0.64rem',
+                    fontWeight: 700,
+                    fontFamily: 'monospace',
+                    lineHeight: 1.1,
+                    flexShrink: 0,
+                  }}
+                >
+                  {ctrl.keycap}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        ) : (
+          <Box
             sx={{
-              display: 'block',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              color: '#1e293b',
+              p: 1,
+              borderRadius: '10px',
+              backgroundColor: '#f8fafc',
+              border: '1px solid rgba(226, 232, 240, 0.9)',
+              mb: 1.15,
             }}
           >
-            {copy.highlightValue}
-          </Typography>
-        </Box>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                fontSize: '0.67rem',
+                fontWeight: 700,
+                color: '#64748b',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                mb: 0.25,
+              }}
+            >
+              {copy.highlightLabel}
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                color: '#1e293b',
+              }}
+            >
+              {copy.highlightValue}
+            </Typography>
+          </Box>
+        )}
 
         {/* Engineering Stack Pills */}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>

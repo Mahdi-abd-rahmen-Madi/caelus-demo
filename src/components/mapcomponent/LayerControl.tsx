@@ -101,6 +101,7 @@ interface MobileLayerControlProps {
     onPCILayerToggle: (layer: string, visible: boolean) => void;
     onBDTOPONetworkToggle: (visible: boolean) => void;
     onBDTOPOLayerToggle: (layer: string, visible: boolean) => void;
+    hidden?: boolean;
 }
 
 const MobileLayerControl: React.FC<MobileLayerControlProps> = (props) => {
