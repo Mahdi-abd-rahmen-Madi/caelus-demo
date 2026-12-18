@@ -25,6 +25,7 @@ interface SidePanelProps {
   onTogglePinMode?: () => void;
   onRemovePin?: () => void;
   hasSearched?: boolean;
+  isOpen?: boolean;
 }
 
 
@@ -42,7 +43,8 @@ export const SidePanel = ({
   pinLocation = null,
   onTogglePinMode,
   onRemovePin,
-  hasSearched = false
+  hasSearched = false,
+  isOpen = true
 }: SidePanelProps) => {
   const { t } = useTranslation();
 
@@ -60,14 +62,18 @@ export const SidePanel = ({
     <Paper
       elevation={0}
       sx={{
-        width: '240px', // Reduced from 290px to give more space to map
+        width: '260px',
         height: 'calc(100vh - 64px)',
         position: 'fixed',
         left: 0,
         top: 64,
-        zIndex: 1000,
-        background: 'rgba(255, 255, 255, 0.98)',
+        zIndex: 1050,
+        background: 'rgba(255, 255, 255, 0.96)',
+        backdropFilter: 'blur(14px)',
         borderRadius: 0,
+        transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
+        transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+        pointerEvents: isOpen ? 'auto' : 'none',
         borderRight: '1px solid rgba(0, 0, 0, 0.1)',
         boxShadow: '2px 0 8px rgba(0, 0, 0, 0.05)',
         overflow: 'hidden',

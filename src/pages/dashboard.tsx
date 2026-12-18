@@ -1,4 +1,12 @@
-import { Box, CircularProgress } from '@mui/material';
+import { Box, CircularProgress, Divider, IconButton, Tooltip } from '@mui/material';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import CenterFocusStrongIcon from '@mui/icons-material/CenterFocusStrong';
+import MyLocationIcon from '@mui/icons-material/MyLocation';
+import SearchIcon from '@mui/icons-material/Search';
+import SquareFootIcon from '@mui/icons-material/SquareFoot';
+import StraightenIcon from '@mui/icons-material/Straighten';
+import TuneIcon from '@mui/icons-material/Tune';
 import { Suspense, lazy, useCallback, useMemo, useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import { Search } from '../components/mapcomponent/Search';
@@ -16,6 +24,7 @@ const DashboardContent = () => {
   const [mapInstance, setMapInstance] = useState<any>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>([0, 0]);
   const [isCriteriasOpen, setIsCriteriasOpen] = useState(false);
+  const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
 
   // Check for first visit on component mount
@@ -437,20 +446,18 @@ const DashboardContent = () => {
     }}>
       {/* Navbar */}
       <Navbar
-        showRulerTool={showRulerTool}
-        showBufferZone={showBufferZone}
-        onRulerToolToggle={handleRulerToolToggle}
-        onBufferZoneToggle={handleBufferZoneToggle}
+        onSearchClick={() => setIsCriteriasOpen(true)}
+        searchQuery={searchQuery}
       />
 
-      {/* Map Section - Full screen with navbar offset */}
+      {/* Map Section - Full-bleed with navbar offset */}
       <Box sx={{
         position: 'absolute',
-        top: 64, // AppBar height
-        left: 240, // Account for reduced sidepanel sidebar (240px)
-        right: 180, // Account for wider layer control sidebar (180px)
+        top: 64,
+        left: 0,
+        right: 0,
         bottom: 0,
-        width: 'calc(100% - 420px)', // Account for both sidebars (240 + 180)
+        width: '100%',
         height: 'calc(100% - 64px)',
         zIndex: 1
       }}>
@@ -460,7 +467,7 @@ const DashboardContent = () => {
             justifyContent: 'center',
             alignItems: 'center',
             height: '100%',
-            bgcolor: 'grey.100'
+            bgcolor: '#f8fafc'
           }}>
             <CircularProgress />
           </Box>
@@ -468,6 +475,37 @@ const DashboardContent = () => {
           <MapComponent {...mapComponentProps} />
         </Suspense>
       </Box>
+
+      {/* Left-edge SidePanel Collapse Tab */}
+      <Tooltip title={isSidePanelOpen ? 'Collapse panel' : 'Filters & Parcels'} placement="right">
+        <IconButton
+          onClick={() => setIsSidePanelOpen((prev) => !prev)}
+          size="small"
+          aria-label="Toggle filters panel"
+          sx={{
+            position: 'fixed',
+            left: isSidePanelOpen ? '260px' : 0,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            zIndex: 1060,
+            width: 28,
+            height: 44,
+            borderRadius: '0 10px 10px 0',
+            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+            backdropFilter: 'blur(12px)',
+            boxShadow: '2px 4px 14px rgba(15, 23, 42, 0.14)',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            borderLeft: 'none',
+            color: '#334155',
+            transition: 'left 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+            '&:hover': {
+              backgroundColor: '#ffffff',
+            },
+          }}
+        >
+          {isSidePanelOpen ? <ChevronLeftIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+        </IconButton>
+      </Tooltip>
 
       {/* SidePanel */}
       <SidePanel
@@ -487,7 +525,111 @@ const DashboardContent = () => {
         onTogglePinMode={handleTogglePinMode}
         onRemovePin={handleRemovePin}
         hasSearched={hasSearched}
+        isOpen={isSidePanelOpen}
       />
+
+      {/* Floating Bottom-Center Glassmorphic Dock */}
+      <Box
+        sx={{
+          position: 'fixed',
+          bottom: 24,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 1070,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.75,
+          px: 1.5,
+          py: 0.75,
+          borderRadius: '999px',
+          backgroundColor: 'rgba(255, 255, 255, 0.84)',
+          backdropFilter: 'blur(18px)',
+          border: '1px solid rgba(255, 255, 255, 0.65)',
+          boxShadow: '0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06)',
+        }}
+      >
+        <Tooltip title="Center on Avignon" arrow>
+          <IconButton
+            size="small"
+            onClick={() => mapInstance?.flyTo({ center: [4.8055, 43.9493], zoom: 12, speed: 1.2 })}
+            sx={{ color: '#334155', width: 38, height: 38 }}
+          >
+            <MyLocationIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title={isPinMode ? 'Cancel Pin Mode' : 'Drop Site Pin'} arrow>
+          <IconButton
+            size="small"
+            onClick={handleTogglePinMode}
+            sx={{
+              width: 38,
+              height: 38,
+              bgcolor: isPinMode ? 'rgba(59, 130, 246, 0.16)' : 'transparent',
+              color: isPinMode ? '#2563eb' : '#334155',
+            }}
+          >
+            <CenterFocusStrongIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Filters & Parcels" arrow>
+          <IconButton
+            size="small"
+            onClick={() => setIsSidePanelOpen((prev) => !prev)}
+            sx={{
+              width: 38,
+              height: 38,
+              bgcolor: isSidePanelOpen ? 'rgba(59, 130, 246, 0.16)' : 'transparent',
+              color: isSidePanelOpen ? '#2563eb' : '#334155',
+            }}
+          >
+            <TuneIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+
+        <Divider orientation="vertical" flexItem sx={{ mx: 0.5, my: 0.75, borderColor: 'rgba(148, 163, 184, 0.35)' }} />
+
+        <Tooltip title="Ruler Tool" arrow>
+          <IconButton
+            size="small"
+            onClick={() => handleRulerToolToggle(!showRulerTool)}
+            sx={{
+              width: 38,
+              height: 38,
+              bgcolor: showRulerTool ? 'rgba(59, 130, 246, 0.16)' : 'transparent',
+              color: showRulerTool ? '#2563eb' : '#334155',
+            }}
+          >
+            <StraightenIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Buffer Zone" arrow>
+          <IconButton
+            size="small"
+            onClick={() => handleBufferZoneToggle(!showBufferZone)}
+            sx={{
+              width: 38,
+              height: 38,
+              bgcolor: showBufferZone ? 'rgba(59, 130, 246, 0.16)' : 'transparent',
+              color: showBufferZone ? '#2563eb' : '#334155',
+            }}
+          >
+            <SquareFootIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Search Location" arrow>
+          <IconButton
+            size="small"
+            onClick={() => setIsCriteriasOpen(true)}
+            sx={{ color: '#334155', width: 38, height: 38 }}
+          >
+            <SearchIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Box>
 
       {/* Search Overlay */}
       <Search

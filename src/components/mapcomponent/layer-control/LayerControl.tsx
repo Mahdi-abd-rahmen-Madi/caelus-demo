@@ -1,6 +1,8 @@
 import LayersIcon from '@mui/icons-material/Layers';
-import { Box, Divider, Paper, Typography } from '@mui/material';
-import React, { memo } from 'react';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import { Box, Divider, IconButton, Paper, Tooltip, Typography } from '@mui/material';
+import React, { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAP_CONFIG } from '../../../config/mapConfig';
 import type { BaseMapType } from '../../../types/dashboard';
@@ -180,28 +182,63 @@ const LayerControl: React.FC<LayerControlProps> = ({
   onBDTOPOLayerToggle
 }) => {
   const { t } = useTranslation();
+  const [isCollapsed, setIsCollapsed] = useState(true);
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        width: '180px',
-        height: 'calc(100vh - 64px)',
-        position: 'fixed',
-        right: 0,
-        top: 64,
-        zIndex: 1000,
-        background: 'rgba(255, 255, 255, 0.98)',
-        borderRadius: 0,
-        borderLeft: '1px solid rgba(0, 0, 0, 0.1)',
-        boxShadow: '-2px 0 8px rgba(0, 0, 0, 0.05)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        margin: 0,
-        padding: 0
-      }}
-    >
+    <>
+      <Tooltip title={isCollapsed ? t('layers') || 'Layers' : 'Collapse'} placement="left">
+        <IconButton
+          onClick={() => setIsCollapsed((prev) => !prev)}
+          size="small"
+          aria-label="Toggle layer control"
+          sx={{
+            position: 'fixed',
+            right: isCollapsed ? 0 : '220px',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            zIndex: 1060,
+            width: 28,
+            height: 44,
+            borderRadius: '10px 0 0 10px',
+            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+            backdropFilter: 'blur(12px)',
+            boxShadow: '-2px 4px 14px rgba(15, 23, 42, 0.14)',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            borderRight: 'none',
+            color: '#334155',
+            transition: 'right 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+            '&:hover': {
+              backgroundColor: '#ffffff',
+            },
+          }}
+        >
+          {isCollapsed ? <ChevronLeftIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+        </IconButton>
+      </Tooltip>
+      <Paper
+        elevation={0}
+        sx={{
+          width: '220px',
+          height: 'calc(100vh - 64px)',
+          position: 'fixed',
+          right: 0,
+          top: 64,
+          zIndex: 1050,
+          background: 'rgba(255, 255, 255, 0.96)',
+          backdropFilter: 'blur(14px)',
+          borderRadius: 0,
+          borderLeft: '1px solid rgba(226, 232, 240, 0.9)',
+          boxShadow: '-4px 0 18px rgba(15, 23, 42, 0.08)',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          margin: 0,
+          padding: 0,
+          transform: isCollapsed ? 'translateX(100%)' : 'translateX(0)',
+          transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+          pointerEvents: isCollapsed ? 'none' : 'auto',
+        }}
+      >
       {/* Sidebar Header */}
       <Box
         sx={{
@@ -387,6 +424,7 @@ const LayerControl: React.FC<LayerControlProps> = ({
         )}
       </Box>
     </Paper>
+    </>
   );
 };
 
