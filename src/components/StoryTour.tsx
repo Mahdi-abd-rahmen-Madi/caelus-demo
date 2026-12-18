@@ -14,6 +14,7 @@ import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ExploreRoundedIcon from '@mui/icons-material/ExploreRounded';
 import GitHubIcon from '@mui/icons-material/GitHub';
+import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import LayersRoundedIcon from '@mui/icons-material/LayersRounded';
 import ApartmentRoundedIcon from '@mui/icons-material/ApartmentRounded';
 import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
@@ -1026,24 +1027,49 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
         {/* Controls */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
           {stepIndex === STORY_CHAPTERS.length - 1 && (
-            <Tooltip title="View GitHub Repository">
-              <IconButton
-                size="small"
-                component="a"
-                href="https://github.com/Mahdi-abd-rahmen-Madi/caelus-demo"
-                target="_blank"
-                rel="noopener noreferrer"
-                sx={{
-                  width: 30,
-                  height: 30,
-                  border: '1px solid #cbd5e1',
-                  color: '#334155',
-                  '&:hover': { backgroundColor: '#e2e8f0' },
-                }}
-              >
-                <GitHubIcon sx={{ fontSize: 16 }} />
-              </IconButton>
-            </Tooltip>
+            <>
+              <Tooltip title={isFr ? 'Me contacter sur LinkedIn' : 'Connect on LinkedIn'}>
+                <IconButton
+                  size="small"
+                  component="a"
+                  href="https://www.linkedin.com/in/mahdi-m-a835a0188/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn Profile"
+                  sx={{
+                    width: 30,
+                    height: 30,
+                    border: '1px solid #cbd5e1',
+                    color: '#0A66C2',
+                    '&:hover': {
+                      backgroundColor: 'rgba(10, 102, 194, 0.1)',
+                      borderColor: '#0A66C2',
+                    },
+                  }}
+                >
+                  <LinkedInIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="View GitHub Repository">
+                <IconButton
+                  size="small"
+                  component="a"
+                  href="https://github.com/Mahdi-abd-rahmen-Madi/caelus-demo"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub Repository"
+                  sx={{
+                    width: 30,
+                    height: 30,
+                    border: '1px solid #cbd5e1',
+                    color: '#334155',
+                    '&:hover': { backgroundColor: '#e2e8f0' },
+                  }}
+                >
+                  <GitHubIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Tooltip>
+            </>
           )}
 
           <IconButton

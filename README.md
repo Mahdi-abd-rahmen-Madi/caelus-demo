@@ -55,3 +55,10 @@ pnpm run dev:demo
 ```
 
 Open `http://localhost:3001` (or see [README-demo.md](README-demo.md) for demo configuration details).
+
+
+---
+
+## Author
+
+Built by **Mahdi M.** — connect on [LinkedIn](https://www.linkedin.com/in/mahdi-m-a835a0188/) or explore the code on [GitHub](https://github.com/Mahdi-abd-rahmen-Madi/caelus-demo).
