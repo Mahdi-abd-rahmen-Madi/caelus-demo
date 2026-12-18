@@ -591,7 +591,8 @@ const loadRTEGeoJsonData = async (): Promise<any> => {
   }
   
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}rte-test-data.geojson`);
+    const baseUrl = (import.meta as any).env?.BASE_URL || '/';
+    const response = await fetch(`${baseUrl}rte-test-data.geojson`);
     if (!response.ok) {
       throw new Error(`Failed to load RTE data: ${response.status}`);
     }
