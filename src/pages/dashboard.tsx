@@ -8,6 +8,7 @@ import { Search } from '../components/mapcomponent/Search';
 import { SidePanel } from '../components/mapcomponent/sidepanel';
 import StoryTour, { type SneakPeekMode } from '../components/StoryTour';
 import CapabilitiesPreviewModal from '../components/CapabilitiesPreviewModal';
+import ProductionSneakPeekDeck from '../components/ProductionSneakPeekDeck';
 import { useAppState } from '../context/AppStateContext';
 import { useDashboardState } from '../context/AppStateSelectors';
 import { getParcelDetailWithGeorisques } from '../services/api';
@@ -482,175 +483,6 @@ const DashboardContent = () => {
       cleanupMeasure();
     };
   }, [mapInstance, showStoryMeasure, isStoryOpen]);
-
-  // Illustrative Sneak-Peek Map Overlays for Backend-Powered Capabilities (Chapter 7)
-  useEffect(() => {
-    if (!mapInstance) return;
-    const sourceId = 'caelus-sneak-peek-source';
-    const fillId = 'caelus-sneak-peek-fill';
-    const lineId = 'caelus-sneak-peek-line';
-    const pointId = 'caelus-sneak-peek-points';
-    const markers: maplibregl.Marker[] = [];
-
-    const addBadgeMarker = (lngLat: [number, number], text: string, borderColor: string, bgColor = 'rgba(15,23,42,0.92)') => {
-      const el = document.createElement('div');
-      el.style.cssText = `background:${bgColor};color:#ffffff;padding:4px 10px;border-radius:999px;font-family:Inter,system-ui,sans-serif;font-size:11px;font-weight:700;border:1.5px solid ${borderColor};box-shadow:0 6px 16px rgba(0,0,0,0.3);white-space:nowrap;pointer-events:none;`;
-      el.textContent = text;
-      const m = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] })
-        .setLngLat(lngLat)
-        .addTo(mapInstance);
-      markers.push(m);
-    };
-
-    const cleanup = () => {
-      markers.forEach((m) => m.remove());
-      markers.length = 0;
-      try {
-        if (mapInstance.getLayer(pointId)) mapInstance.removeLayer(pointId);
-        if (mapInstance.getLayer(lineId)) mapInstance.removeLayer(lineId);
-        if (mapInstance.getLayer(fillId)) mapInstance.removeLayer(fillId);
-        if (mapInstance.getSource(sourceId)) mapInstance.removeSource(sourceId);
-      } catch {
-        // Ignore cleanup errors
-      }
-    };
-
-    const renderSneakPeek = () => {
-      cleanup();
-      if (!isStoryOpen || sneakPeekMode === 'none' || !mapInstance.getStyle()) return;
-
-      try {
-        let data: any = { type: 'FeatureCollection', features: [] };
-        let accentColor = '#06b6d4';
-
-        if (sneakPeekMode === 'telecom') {
-          accentColor = '#06b6d4';
-          data = {
-            type: 'FeatureCollection',
-            features: [
-              {
-                type: 'Feature',
-                geometry: {
-                  type: 'LineString',
-                  coordinates: [
-                    [4.798, 43.951],
-                    [4.816, 43.946],
-                    [4.8335, 43.9375],
-                    [4.854, 43.936],
-                    [4.868, 43.944],
-                  ],
-                },
-                properties: { kind: 'line' },
-              },
-              {
-                type: 'Feature',
-                geometry: {
-                  type: 'LineString',
-                  coordinates: [
-                    [4.816, 43.946],
-                    [4.828, 43.956],
-                    [4.847, 43.954],
-                  ],
-                },
-                properties: { kind: 'line' },
-              },
-              { type: 'Feature', geometry: { type: 'Point', coordinates: [4.816, 43.946] }, properties: { kind: 'pt' } },
-              { type: 'Feature', geometry: { type: 'Point', coordinates: [4.8335, 43.9375] }, properties: { kind: 'pt' } },
-              { type: 'Feature', geometry: { type: 'Point', coordinates: [4.847, 43.954] }, properties: { kind: 'pt' } },
-            ],
-          };
-          addBadgeMarker([4.816, 43.946], '📡 Fiber POP / ZAPM (Preview)', '#06b6d4');
-          addBadgeMarker([4.847, 43.954], '📶 ANFR 5G Macro Site (Preview)', '#a855f7');
-          addBadgeMarker([4.8335, 43.9375], '🏢 Candidate DC Site • Dual Fiber', '#06b6d4');
-        } else if (sneakPeekMode === 'water') {
-          accentColor = '#3b82f6';
-          data = {
-            type: 'FeatureCollection',
-            features: [
-              {
-                type: 'Feature',
-                geometry: {
-                  type: 'Polygon',
-                  coordinates: [[
-                    [4.792, 43.949],
-                    [4.806, 43.953],
-                    [4.812, 43.943],
-                    [4.797, 43.939],
-                    [4.792, 43.949],
-                  ]],
-                },
-                properties: { kind: 'fill' },
-              },
-              { type: 'Feature', geometry: { type: 'Point', coordinates: [4.802, 43.946] }, properties: { kind: 'pt' } },
-              { type: 'Feature', geometry: { type: 'Point', coordinates: [4.823, 43.933] }, properties: { kind: 'pt' } },
-            ],
-          };
-          addBadgeMarker([4.802, 43.946], '💧 Rhône River Intake — BNPE (Preview)', '#3b82f6');
-          addBadgeMarker([4.823, 43.933], '♻️ STEP Recycled Cooling Water (Preview)', '#0ea5e9');
-        } else if (sneakPeekMode === 'project') {
-          accentColor = '#10b981';
-          data = {
-            type: 'FeatureCollection',
-            features: [
-              {
-                type: 'Feature',
-                geometry: {
-                  type: 'Polygon',
-                  coordinates: [[
-                    [4.829, 43.9405],
-                    [4.839, 43.9405],
-                    [4.839, 43.9345],
-                    [4.829, 43.9345],
-                    [4.829, 43.9405],
-                  ]],
-                },
-                properties: { kind: 'fill' },
-              },
-              { type: 'Feature', geometry: { type: 'Point', coordinates: [4.834, 43.9375] }, properties: { kind: 'pt' } },
-            ],
-          };
-          addBadgeMarker([4.834, 43.9375], '📐 Multi-Parcel Project • 4.2 ha • PostGIS Audit', '#10b981');
-        }
-
-        mapInstance.addSource(sourceId, { type: 'geojson', data });
-        mapInstance.addLayer({
-          id: fillId,
-          type: 'fill',
-          source: sourceId,
-          filter: ['==', ['get', 'kind'], 'fill'],
-          paint: { 'fill-color': accentColor, 'fill-opacity': 0.22 },
-        });
-        mapInstance.addLayer({
-          id: lineId,
-          type: 'line',
-          source: sourceId,
-          filter: ['any', ['==', ['get', 'kind'], 'line'], ['==', ['get', 'kind'], 'fill']],
-          paint: { 'line-color': accentColor, 'line-width': 3.5, 'line-opacity': 0.92 },
-        });
-        mapInstance.addLayer({
-          id: pointId,
-          type: 'circle',
-          source: sourceId,
-          filter: ['==', ['get', 'kind'], 'pt'],
-          paint: {
-            'circle-radius': 8,
-            'circle-color': accentColor,
-            'circle-stroke-width': 3,
-            'circle-stroke-color': '#ffffff',
-          },
-        });
-      } catch {
-        // Ignore style reload errors
-      }
-    };
-
-    renderSneakPeek();
-    mapInstance.on('styledata', renderSneakPeek);
-    return () => {
-      mapInstance.off('styledata', renderSneakPeek);
-      cleanup();
-    };
-  }, [mapInstance, sneakPeekMode, isStoryOpen]);
 
 
   // Pin drop state - managed here and passed to SidePanel and Map
@@ -1199,6 +1031,14 @@ const DashboardContent = () => {
         isStoryMeasureActive={showStoryMeasure}
         sneakPeekMode={sneakPeekMode}
       />
+
+      {/* Dark-Glass Right-Side Production Module Preview Deck (Chapter 7) */}
+      {isStoryOpen && (
+        <ProductionSneakPeekDeck
+          mode={sneakPeekMode}
+          onSelectMode={setSneakPeekMode}
+        />
+      )}
 
       {/* Full Production Capabilities Preview Modal */}
       <CapabilitiesPreviewModal

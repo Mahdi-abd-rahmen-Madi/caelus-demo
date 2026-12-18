@@ -39,7 +39,7 @@ export interface StoryLayerPreset {
   showRailwayNetwork?: boolean;
 }
 
-export type SneakPeekMode = 'none' | 'telecom' | 'water' | 'project';
+export type SneakPeekMode = 'none' | 'telecom' | 'water' | 'project' | 'pdf';
 
 interface StoryChapter {
   id: string;
@@ -423,7 +423,6 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
   onApplyStoryRing,
   onApplyStoryMeasure,
   onApplySneakPeek,
-  onOpenCapabilitiesModal,
   isGridActive = false,
   isStoryRingActive = false,
   isStoryMeasureActive = false,
@@ -735,8 +734,8 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
                 label: isFr ? 'Dossier PDF' : 'PDF Dossier',
                 badge: '10p+',
                 color: '#8b5cf6',
-                active: false,
-                onClick: () => onOpenCapabilitiesModal?.(isFr ? 'Rapports PDF (10+ pages)' : 'Automated Multi-Page PDF Dossiers'),
+                active: sneakPeekMode === 'pdf',
+                onClick: () => onApplySneakPeek?.(sneakPeekMode === 'pdf' ? 'none' : 'pdf'),
               },
             ].map((item) => (
               <Box
