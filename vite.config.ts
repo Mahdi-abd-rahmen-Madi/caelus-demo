@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const isDemo = mode === 'demo'
 
   return {
+    base: process.env.GITHUB_PAGES === 'true' ? '/caelus-demo/' : '/',
     plugins: [
       react({
         // Optimize JSX runtime

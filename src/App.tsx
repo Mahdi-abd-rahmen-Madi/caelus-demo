@@ -66,7 +66,7 @@ function App() {
       <AuthProvider>
         <AppStateProvider>
           <Suspense fallback={<AppLoading />}>
-            <Router>
+            <Router basename={import.meta.env.BASE_URL}>
               <Routes>
                 <Route path="/" element={<Navigate to="/dashboard" replace />} />
                 <Route path="/dashboard" element={<Dashboard />} />
