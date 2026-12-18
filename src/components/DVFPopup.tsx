@@ -98,46 +98,16 @@ const DVFPopup: React.FC<DVFPopupProps> = ({
         return clearResetTimer;
     }, [parcelId, startResetTimer, clearResetTimer]);
 
-    // Always visible now, just show placeholder when no parcel selected
+    // Only show DVF popup when a parcel is selected so the top-left scale bar stays unobstructed
     if (!parcelId) {
-        return (
-            <Box
-                sx={{
-                    position: 'absolute',
-                    top: 20,
-                    left: 20,
-                    zIndex: 1000,
-                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                    backdropFilter: 'blur(8px)',
-                    borderRadius: 2,
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-                    border: '1px solid #e2e8f0',
-                    width: 400,
-                    maxWidth: 400,
-                    padding: 2,
-                    transition: 'all 0.3s ease-in-out'
-                }}
-            >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <HomeWork sx={{ fontSize: 20, color: '#1976d2' }} />
-                    <Box sx={{ flex: 1 }}>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#1e293b', fontSize: '0.875rem' }}>
-                            {t('dvf')}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                            {t('dvf.placeholder')}
-                        </Typography>
-                    </Box>
-                </Box>
-            </Box>
-        );
+        return null;
     }
 
     return (
         <Box
             sx={{
                 position: 'absolute',
-                top: 20, // Position where GeorisqueRapportDownload was
+                top: 52, // Sit cleanly below the top-left MapLibre scale bar
                 left: 20,
                 zIndex: 1000,
                 backgroundColor: 'rgba(255, 255, 255, 0.95)',

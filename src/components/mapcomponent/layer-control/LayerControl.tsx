@@ -1,9 +1,8 @@
 import LayersIcon from '@mui/icons-material/Layers';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { Box, Divider, IconButton, Paper, Tooltip, Typography } from '@mui/material';
-import React, { memo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Box, Chip, Divider, Paper, Typography } from '@mui/material';
+import React, { memo, useMemo, useRef, useState } from 'react';
 import { MAP_CONFIG } from '../../../config/mapConfig';
 import type { BaseMapType } from '../../../types/dashboard';
 import BaseMapControls from './BaseMapControls';
@@ -181,128 +180,207 @@ const LayerControl: React.FC<LayerControlProps> = ({
   onBDTOPONetworkToggle,
   onBDTOPOLayerToggle
 }) => {
-  const { t } = useTranslation();
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isHoverPeeked, setIsHoverPeeked] = useState(false);
+  const hoverTimeoutRef = useRef<number | null>(null);
+
+  const isEffectivelyCollapsed = isCollapsed && !isHoverPeeked;
+
+  const activeCount = useMemo(() => {
+    const flags = [
+      showRailwayNetwork,
+      showEnedisV2Network,
+      showCanalisationsNetwork,
+      showIndustrialInstallations,
+      showSeismicZones,
+      showSeismicV1,
+      showSevesoInstallationsVector,
+      showInondationV1,
+      showAlearg,
+      showMvtLocalise,
+      showCavitesNonMinieresBRGM,
+      showPprnPerimetreInond,
+      showPprnSeisme,
+      showSspClassificationSis,
+      showSspInstruction,
+      showSspEtablissement,
+      rteTensionMode,
+      showPluNetwork,
+      showPCINetwork,
+      showBDTOPONetwork,
+    ];
+    return flags.filter(Boolean).length;
+  }, [
+    showRailwayNetwork,
+    showEnedisV2Network,
+    showCanalisationsNetwork,
+    showIndustrialInstallations,
+    showSeismicZones,
+    showSeismicV1,
+    showSevesoInstallationsVector,
+    showInondationV1,
+    showAlearg,
+    showMvtLocalise,
+    showCavitesNonMinieresBRGM,
+    showPprnPerimetreInond,
+    showPprnSeisme,
+    showSspClassificationSis,
+    showSspInstruction,
+    showSspEtablissement,
+    rteTensionMode,
+    showPluNetwork,
+    showPCINetwork,
+    showBDTOPONetwork,
+  ]);
+
+  const handleMouseEnter = () => {
+    if (hoverTimeoutRef.current !== null) {
+      window.clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    if (isCollapsed) setIsHoverPeeked(true);
+  };
+
+  const handleMouseLeave = () => {
+    hoverTimeoutRef.current = window.setTimeout(() => {
+      setIsHoverPeeked(false);
+    }, 300);
+  };
 
   return (
-    <>
-      <Tooltip title={isCollapsed ? t('layers') || 'Layers' : 'Collapse'} placement="left">
-        <IconButton
-          onClick={() => setIsCollapsed((prev) => !prev)}
-          size="small"
-          aria-label="Toggle layer control"
-          sx={{
-            position: 'fixed',
-            right: isCollapsed ? 0 : '220px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            zIndex: 1060,
-            width: 28,
-            height: 44,
-            borderRadius: '10px 0 0 10px',
-            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-            backdropFilter: 'blur(12px)',
-            boxShadow: '-2px 4px 14px rgba(15, 23, 42, 0.14)',
-            border: '1px solid rgba(226, 232, 240, 0.9)',
-            borderRight: 'none',
-            color: '#334155',
-            transition: 'right 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-            '&:hover': {
-              backgroundColor: '#ffffff',
-            },
-          }}
-        >
-          {isCollapsed ? <ChevronLeftIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
-        </IconButton>
-      </Tooltip>
+    <Box
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      sx={{
+        position: 'fixed',
+        right: 0,
+        top: 64,
+        height: 'calc(100vh - 64px)',
+        zIndex: 1050,
+        pointerEvents: 'none',
+      }}
+    >
+      {/* Right-Edge Floating Collapse Toggle Tab */}
+      <Box
+        onClick={() => {
+          if (!isCollapsed) setIsHoverPeeked(false);
+          setIsCollapsed((prev) => !prev);
+        }}
+        aria-label="Toggle layer control"
+        sx={{
+          position: 'absolute',
+          right: 280,
+          top: '50%',
+          transform: isEffectivelyCollapsed ? 'translate(280px, -50%)' : 'translate(0, -50%)',
+          zIndex: 1060,
+          width: 28,
+          height: 64,
+          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          border: '1px solid rgba(0, 0, 0, 0.05)',
+          borderRight: 'none',
+          borderRadius: '12px 0 0 12px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          pointerEvents: 'auto',
+          boxShadow: '-4px 0 12px rgba(0,0,0,0.08)',
+          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          color: '#64748b',
+          '&:hover': {
+            backgroundColor: '#ffffff',
+            color: '#3b82f6',
+            width: 32,
+            boxShadow: '-6px 0 16px rgba(0,0,0,0.12)',
+          },
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            top: -40,
+            bottom: -40,
+            left: -40,
+            right: -20,
+          },
+        }}
+      >
+        {isEffectivelyCollapsed ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+      </Box>
+
       <Paper
         elevation={0}
         sx={{
-          width: '220px',
-          height: 'calc(100vh - 64px)',
-          position: 'fixed',
+          width: '280px',
+          height: '100%',
+          position: 'absolute',
           right: 0,
-          top: 64,
+          top: 0,
           zIndex: 1050,
-          background: 'rgba(255, 255, 255, 0.96)',
-          backdropFilter: 'blur(14px)',
+          background: 'rgba(255, 255, 255, 0.98)',
+          backdropFilter: 'blur(12px)',
           borderRadius: 0,
           borderLeft: '1px solid rgba(226, 232, 240, 0.9)',
-          boxShadow: '-4px 0 18px rgba(15, 23, 42, 0.08)',
+          boxShadow: '-4px 0 20px rgba(15, 23, 42, 0.08)',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
           margin: 0,
           padding: 0,
-          transform: isCollapsed ? 'translateX(100%)' : 'translateX(0)',
-          transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-          pointerEvents: isCollapsed ? 'none' : 'auto',
+          transform: isEffectivelyCollapsed ? 'translateX(100%)' : 'translateX(0)',
+          transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          pointerEvents: 'auto',
         }}
       >
-      {/* Sidebar Header */}
-      <Box
-        sx={{
-          p: 1.25,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 1.25,
-          background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%)',
-          borderBottom: '1px solid rgba(148, 163, 184, 0.1)',
-          transition: 'background-color 0.15s ease',
-          py: 1.875,
-        }}
-      >
-        <Box sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 40,
-          height: 40,
-          borderRadius: '50%',
-          background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-          boxShadow: '0 2px 8px rgba(99, 102, 241, 0.3)',
-          flexShrink: 0,
-          order: -1
-        }}>
-          <LayersIcon sx={{ color: 'white', fontSize: 22 }} />
-        </Box>
-
-        {/* Controls Display */}
-        <Box sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 1.5,
-          width: '100%'
-        }}>
-          {/* Current Base Map Indicator */}
-          <Box sx={{
+        {/* Sidebar Header */}
+        <Box
+          sx={{
+            p: 2,
+            pb: 1.5,
             display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
-            gap: 0.5
-          }}>
-            <Typography
-              variant="caption"
+            justifyContent: 'space-between',
+            background: 'linear-gradient(180deg, rgba(99, 102, 241, 0.06) 0%, rgba(255, 255, 255, 0) 100%)',
+            borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+            <Box
               sx={{
-                fontSize: '11px',
-                fontWeight: 600,
-                color: '#6366f1',
-                textTransform: 'uppercase',
-                letterSpacing: 0.6,
-                opacity: 0.8
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 34,
+                height: 34,
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+                boxShadow: '0 4px 10px rgba(99, 102, 241, 0.3)',
+                flexShrink: 0,
               }}
             >
-              {internalSelectedBaseMap === 'osm' ? t('osm') :
-                internalSelectedBaseMap === 'osm-hot' ? t('hot') :
-                  internalSelectedBaseMap === 'carto-positron' ? t('light') :
-                    internalSelectedBaseMap === 'carto-darkmatter' ? t('dark') :
-                      internalSelectedBaseMap === 'maptiler-satellite' ? t('sat') : t('mode')}
-            </Typography>
+              <LayersIcon sx={{ color: 'white', fontSize: 19 }} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
+                Couches Carte
+              </Typography>
+              <Typography variant="caption" sx={{ color: '#64748b', fontSize: '11px' }}>
+                {activeCount} {activeCount > 1 ? 'couches actives' : 'couche active'}
+              </Typography>
+            </Box>
           </Box>
+
+          <Chip
+            size="small"
+            label={`${activeCount} ON`}
+            sx={{
+              fontWeight: 700,
+              fontSize: '11px',
+              height: 22,
+              backgroundColor: activeCount > 0 ? '#ecfdf5' : '#f1f5f9',
+              color: activeCount > 0 ? '#059669' : '#94a3b8',
+              border: activeCount > 0 ? '1px solid #a7f3d0' : '1px solid transparent',
+            }}
+          />
         </Box>
-      </Box>
 
       {/* Scrollable Controls */}
       <Box sx={{
@@ -423,8 +501,8 @@ const LayerControl: React.FC<LayerControlProps> = ({
           </>
         )}
       </Box>
-    </Paper>
-    </>
+      </Paper>
+    </Box>
   );
 };
 

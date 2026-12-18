@@ -10,7 +10,6 @@ import DVFPopup from '../DVFPopup';
 import DetailedPopup from '../DetailedPopup';
 import DynamicLegend from '../DynamicLegend';
 import GeorisqueRapportDownload from '../GeorisqueRapportDownload';
-import PageNavigation from '../PageNavigation';
 import BufferZone from './BufferZone';
 import MobileLayerControl from './LayerControl';
 import RadiusCircle from './RadiusCircle';
@@ -214,7 +213,7 @@ export const MapComponent = ({
     showMVTPopup: false,
     showICPEPopup: false,
     showNuclearPopup: false,
-    showRiskTrackers: true,
+    showRiskTrackers: false,
     // Ruler and Buffer Zone state - initialize with props
     showRulerTool: showRulerTool,
     showBufferZone: showBufferZone,
@@ -234,6 +233,70 @@ export const MapComponent = ({
       bufferCenter: bufferCenter
     }));
   }, [showRulerTool, showBufferZone, bufferRadius, bufferCenter]);
+
+  // Sync QuickActions dock Parcelles & Risques toggles with mapState
+  useEffect(() => {
+    const anyParcelles = Boolean(mapState.showPCINetwork || (mapState.showPluNetwork && mapState.pluLayers['zoning-sectors']));
+    const anyRisques = Boolean(
+      mapState.showPprnSeisme ||
+      mapState.showPprnPerimetreInond ||
+      mapState.showCanalisationsNetwork ||
+      mapState.showSevesoInstallationsVector
+    );
+    window.dispatchEvent(
+      new CustomEvent('caelus:quick-layers-state', {
+        detail: { parcelles: anyParcelles, risques: anyRisques },
+      })
+    );
+  }, [
+    mapState.showPCINetwork,
+    mapState.showPluNetwork,
+    mapState.pluLayers,
+    mapState.showPprnSeisme,
+    mapState.showPprnPerimetreInond,
+    mapState.showCanalisationsNetwork,
+    mapState.showSevesoInstallationsVector,
+  ]);
+
+  useEffect(() => {
+    const handleToggleParcelles = () => {
+      setMapState((prev) => {
+        const next = !(prev.showPCINetwork || (prev.showPluNetwork && prev.pluLayers['zoning-sectors']));
+        return {
+          ...prev,
+          showPCINetwork: next,
+          pciLayers: { ...prev.pciLayers, main: next },
+          showPluNetwork: next,
+          pluLayers: { ...prev.pluLayers, 'zoning-sectors': next },
+        };
+      });
+    };
+
+    const handleToggleRisques = () => {
+      setMapState((prev) => {
+        const next = !(
+          prev.showPprnSeisme ||
+          prev.showPprnPerimetreInond ||
+          prev.showCanalisationsNetwork ||
+          prev.showSevesoInstallationsVector
+        );
+        return {
+          ...prev,
+          showPprnSeisme: next,
+          showPprnPerimetreInond: next,
+          showCanalisationsNetwork: next,
+          showSevesoInstallationsVector: next,
+        };
+      });
+    };
+
+    window.addEventListener('caelus:toggle-parcelles', handleToggleParcelles);
+    window.addEventListener('caelus:toggle-risques', handleToggleRisques);
+    return () => {
+      window.removeEventListener('caelus:toggle-parcelles', handleToggleParcelles);
+      window.removeEventListener('caelus:toggle-risques', handleToggleRisques);
+    };
+  }, []);
 
   // Use parcel selection state from new context
   const { selectedParcel } = useParcelSelectionState();
@@ -1258,17 +1321,7 @@ export const MapComponent = ({
         )
       }
 
-      {/* Page Navigation */}
-      <Box
-        sx={{
-          position: 'absolute',
-          top: 20,
-          left: 20, // Reset to 20px since map is now constrained
-          zIndex: 1000
-        }}
-      >
-        <PageNavigation />
-      </Box>
+      {/* PageNavigation removed from top-left to keep ScaleControl unobstructed */}
 
       {/* Ruler Tool */}
       <RulerTool

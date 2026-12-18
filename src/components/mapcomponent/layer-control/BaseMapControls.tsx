@@ -20,86 +20,87 @@ const BaseMapControls: React.FC<BaseMapControlsProps> = ({
   const { t } = useTranslation();
 
   const baseMaps = [
-    { value: 'osm', icon: MapIcon, label: 'OSM' },
-    { value: 'osm-hot', icon: LocalFireDepartmentIcon, label: 'HOT' },
+    { value: 'maptiler-satellite', icon: SatelliteAltIcon, label: 'Satellite' },
     { value: 'carto-positron', icon: LightModeIcon, label: 'Light' },
     { value: 'carto-darkmatter', icon: DarkModeIcon, label: 'Dark' },
-    { value: 'maptiler-satellite', icon: SatelliteAltIcon, label: 'Satellite' }
+    { value: 'osm', icon: MapIcon, label: 'OSM' },
+    { value: 'osm-hot', icon: LocalFireDepartmentIcon, label: 'HOT' },
   ] as const;
 
   return (
-    <Box sx={{ p: 0.5 }}>
-      <Typography variant="caption" sx={{
-        fontSize: '10px',
-        fontWeight: 600,
-        color: '#6366f1',
-        textTransform: 'uppercase',
-        letterSpacing: 0.6,
-        mb: 0.5,
-        display: 'block',
-        textAlign: 'center'
-      }}>
-        {t('base_map')}
-      </Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0.4, px: 0.5 }}>
-        {baseMaps.map((map) => (
-          <Box
-            key={map.value}
-            onClick={() => {
-              onBaseMapChange(map.value as BaseMapType);
-            }}
+    <Box sx={{ px: 1, pt: 1.25, pb: 0.75 }}>
+      <Box
+        sx={{
+          p: 1,
+          borderRadius: '12px',
+          backgroundColor: 'rgba(248, 250, 252, 0.9)',
+          border: '1px solid rgba(226, 232, 240, 0.7)',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 0.5, mb: 0.75 }}>
+          <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#6366f1' }} />
+          <Typography
+            variant="caption"
             sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 0.25,
-              p: 0.5,
-              borderRadius: 0.75,
-              backgroundColor: internalSelectedBaseMap === map.value
-                ? 'rgba(99, 102, 241, 0.15)'
-                : 'rgba(0, 0, 0, 0.05)',
-              border: internalSelectedBaseMap === map.value
-                ? '1px solid rgba(99, 102, 241, 0.4)'
-                : '1px solid rgba(0, 0, 0, 0.1)',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              '&:hover': {
-                backgroundColor: 'rgba(99, 102, 241, 0.1)',
-                border: '1px solid rgba(99, 102, 241, 0.3)'
-              }
+              fontSize: '11px',
+              fontWeight: 700,
+              color: '#6366f1',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
             }}
           >
-            <Box sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 24,
-              height: 24,
-              borderRadius: '50%',
-              backgroundColor: internalSelectedBaseMap === map.value
-                ? 'rgba(99, 102, 241, 0.2)'
-                : 'rgba(0, 0, 0, 0.1)',
-              color: internalSelectedBaseMap === map.value
-                ? '#6366f1'
-                : 'rgba(0, 0, 0, 0.6)',
-              transition: 'all 0.15s ease'
-            }}>
-              <map.icon sx={{ fontSize: 14 }} />
-            </Box>
-            <Typography variant="caption" sx={{
-              fontSize: '9px',
-              fontWeight: 500,
-              color: internalSelectedBaseMap === map.value
-                ? '#6366f1'
-                : 'rgba(0, 0, 0, 0.8)',
-              textAlign: 'center',
-              lineHeight: 1.2
-            }}>
-              {map.label}
-            </Typography>
-          </Box>
-        ))}
+            {t('base_map')}
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 0.6 }}>
+          {baseMaps.map((map) => {
+            const isSelected = internalSelectedBaseMap === map.value;
+            return (
+              <Box
+                key={map.value}
+                onClick={() => onBaseMapChange(map.value as BaseMapType)}
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 0.35,
+                  py: 0.7,
+                  px: 0.4,
+                  borderRadius: '10px',
+                  backgroundColor: isSelected ? 'rgba(99, 102, 241, 0.12)' : '#ffffff',
+                  border: isSelected
+                    ? '1.5px solid rgba(99, 102, 241, 0.5)'
+                    : '1px solid rgba(226, 232, 240, 0.9)',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  '&:hover': {
+                    backgroundColor: 'rgba(99, 102, 241, 0.08)',
+                    borderColor: 'rgba(99, 102, 241, 0.35)',
+                  },
+                }}
+              >
+                <map.icon
+                  sx={{
+                    fontSize: 15,
+                    color: isSelected ? '#4f46e5' : '#64748b',
+                  }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: '10px',
+                    fontWeight: isSelected ? 700 : 500,
+                    color: isSelected ? '#4338ca' : '#475569',
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {map.label}
+                </Typography>
+              </Box>
+            );
+          })}
+        </Box>
       </Box>
     </Box>
   );

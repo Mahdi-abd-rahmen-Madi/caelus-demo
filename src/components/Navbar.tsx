@@ -1,20 +1,23 @@
 import React from 'react';
-import { Paper, Typography, Box, Chip } from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
+import { Box, Chip, Paper, Tooltip, Typography } from '@mui/material';
 import BoltIcon from '@mui/icons-material/Bolt';
-import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
+import { InlineSearch } from './mapcomponent/InlineSearch';
 
 interface NavbarProps {
-  onSearchClick?: () => void;
   searchQuery?: string;
+  handleSearch?: (event: React.FormEvent) => void;
+  setSearchQuery?: (query: string) => void;
+  onLocationSelect?: (location: [number, number], type?: string) => void;
+  onSearchTrigger?: (location: [number, number]) => void;
 }
 
 const Navbar: React.FC<NavbarProps> = ({
-  onSearchClick,
-  searchQuery,
+  handleSearch,
+  setSearchQuery,
+  onLocationSelect,
+  onSearchTrigger,
 }) => {
-  const { t } = useTranslation();
   return (
     <Paper
       elevation={0}
@@ -24,11 +27,12 @@ const Navbar: React.FC<NavbarProps> = ({
         left: 0,
         right: 0,
         height: 64,
-        zIndex: (theme) => theme.zIndex.drawer + 2,
-        backgroundColor: '#ffffff',
+        zIndex: (theme) => theme.zIndex.drawer + 1,
+        background: 'rgba(255, 255, 255, 0.98)',
+        backdropFilter: 'blur(12px)',
         borderRadius: 0,
-        borderBottom: '1px solid #e2e8f0',
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+        borderBottom: '1px solid rgba(148, 163, 184, 0.2)',
+        boxShadow: '0 2px 10px rgba(0, 0, 0, 0.08)',
         display: 'flex',
         alignItems: 'center',
         padding: { xs: '0 12px', sm: '0 24px' },
@@ -36,122 +40,122 @@ const Navbar: React.FC<NavbarProps> = ({
     >
       <Box
         sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: 'auto 1fr auto', md: '1fr minmax(280px, 440px) 1fr' },
+          display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 2,
           width: '100%',
         }}
       >
         {/* Left - Brand */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Box
             sx={{
-              width: 34,
-              height: 34,
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+              width: 32,
+              height: 32,
+              borderRadius: '8px',
+              background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: 'white',
               fontWeight: 700,
-              fontSize: '1.05rem',
-              boxShadow: '0 2px 8px rgba(79, 70, 229, 0.28)',
+              fontSize: '18px',
               flexShrink: 0,
             }}
           >
             C
           </Box>
-          <Typography
-            variant="h6"
-            component="div"
-            sx={{
-              fontWeight: 700,
-              color: '#0f172a',
-              letterSpacing: '-0.02em',
-              fontSize: { xs: '1rem', sm: '1.15rem' },
-            }}
-          >
-            Caelus
-          </Typography>
-          <Chip
-            label="by Cometa"
-            size="small"
-            sx={{
-              display: { xs: 'none', sm: 'inline-flex' },
-              height: 22,
-              fontWeight: 500,
-              fontSize: '0.72rem',
-              bgcolor: '#f8fafc',
-              color: '#475569',
-              border: '1px solid #e2e8f0',
-            }}
-          />
+          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+            <Typography
+              variant="h6"
+              component="span"
+              sx={{
+                fontWeight: 700,
+                color: '#1e293b',
+                fontSize: { xs: '1rem', sm: '1.25rem' },
+                letterSpacing: '-0.5px',
+              }}
+            >
+              Caelus
+            </Typography>
+            <Typography
+              component="a"
+              href="https://cometa.fr"
+              target="_blank"
+              rel="noopener noreferrer"
+              sx={{
+                fontSize: '0.75rem',
+                fontWeight: 500,
+                color: '#64748b',
+                textDecoration: 'none',
+                display: { xs: 'none', sm: 'inline-flex' },
+                alignItems: 'center',
+                gap: '3px',
+                px: 0.8,
+                py: 0.2,
+                borderRadius: '12px',
+                backgroundColor: '#f1f5f9',
+                border: '1px solid #e2e8f0',
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  color: '#6366f1',
+                  borderColor: '#c7d2fe',
+                  backgroundColor: '#eef2ff',
+                },
+              }}
+            >
+              <span>by</span>
+              <strong style={{ fontWeight: 700, color: '#1e293b' }}>Cometa</strong>
+              <span style={{ fontSize: '0.65rem' }}>↗</span>
+            </Typography>
+          </Box>
         </Box>
 
-        {/* Center - Pill Search Bar */}
+        {/* Center - Global Inline Search Bar */}
         <Box
-          component="button"
-          type="button"
-          onClick={onSearchClick}
-          aria-label={t('search_location') || 'Entrez une localisation'}
           sx={{
+            position: { xs: 'relative', md: 'absolute' },
+            left: { md: '50%' },
+            transform: { md: 'translateX(-50%)' },
+            width: { xs: '48%', md: '100%' },
+            maxWidth: '500px',
             display: 'flex',
-            alignItems: 'center',
-            gap: 1.25,
-            width: '100%',
-            height: 40,
-            px: 2,
-            borderRadius: '999px',
-            border: '1px solid #e2e8f0',
-            backgroundColor: '#ffffff',
-            boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)',
-            color: searchQuery ? '#0f172a' : '#64748b',
-            fontSize: '0.875rem',
-            fontWeight: 400,
-            cursor: 'pointer',
-            textAlign: 'left',
-            transition: 'all 0.2s ease',
-            '&:hover': {
-              borderColor: '#cbd5e1',
-              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.06)',
-              backgroundColor: '#f8fafc',
-            },
+            justifyContent: 'center',
           }}
         >
-          <SearchIcon sx={{ fontSize: 18, color: '#94a3b8', flexShrink: 0 }} />
-          <Typography
-            variant="body2"
-            noWrap
-            sx={{
-              color: searchQuery ? '#0f172a' : '#64748b',
-              fontSize: '0.875rem',
-              fontWeight: searchQuery ? 500 : 400,
-            }}
-          >
-            {searchQuery || t('search_location') || 'Entrez une localisation'}
-          </Typography>
+          {handleSearch && (
+            <InlineSearch
+              variant="navbar"
+              handleSearch={handleSearch}
+              setSearchQuery={setSearchQuery || (() => {})}
+              onLocationSelect={onLocationSelect}
+              onSearchTrigger={onSearchTrigger}
+            />
+          )}
         </Box>
 
-        {/* Right - Demo Pill & Language Switcher */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1.5 }}>
-          <Chip
-            icon={<BoltIcon sx={{ fontSize: 15, color: '#b45309 !important' }} />}
-            label="Demo • Avignon"
-            size="small"
-            sx={{
-              display: { xs: 'none', sm: 'inline-flex' },
-              height: 30,
-              px: 0.5,
-              fontWeight: 600,
-              fontSize: '0.75rem',
-              bgcolor: '#fef9c3',
-              color: '#92400e',
-              border: '1px solid #fde68a',
-              borderRadius: '999px',
-            }}
-          />
+        {/* Right - Demo Status Badge & Language */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Tooltip title="Démonstration interactive publique avec données géospatiales d'Avignon">
+            <Chip
+              icon={<BoltIcon sx={{ fontSize: '15px !important', color: '#ca8a04 !important' }} />}
+              label="Démo • Avignon"
+              size="small"
+              sx={{
+                display: { xs: 'none', sm: 'inline-flex' },
+                fontWeight: 700,
+                fontSize: '0.75rem',
+                backgroundColor: 'rgba(234, 179, 8, 0.12)',
+                color: '#854d0e',
+                border: '1px solid rgba(234, 179, 8, 0.35)',
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  transform: 'translateY(-1px)',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
+                },
+              }}
+            />
+          </Tooltip>
           <LanguageSwitcher />
         </Box>
       </Box>
@@ -159,4 +163,4 @@ const Navbar: React.FC<NavbarProps> = ({
   );
 };
 
-export default Navbar;
+export default React.memo(Navbar);

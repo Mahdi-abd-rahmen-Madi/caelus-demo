@@ -1,7 +1,10 @@
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
+import PlaceIcon from '@mui/icons-material/Place';
 import SearchIcon from '@mui/icons-material/Search';
 import { Box, Paper, Tooltip, Typography } from '@mui/material';
-import { memo } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EnhancedFilterProps } from '../../types/dashboard';
 import { SuitableParcelsList } from '../SuitableParcelsList';
@@ -19,15 +22,14 @@ interface SidePanelProps {
   selectedZoneTypes?: string[];
   onZoneTypeChange?: (zoneType: string, checked: boolean) => void;
   onPinLocationChange?: (location: [number, number] | null) => void;
-  // Pin state passed from Dashboard
   isPinMode?: boolean;
   pinLocation?: { lng: number; lat: number; isValid?: boolean } | null;
   onTogglePinMode?: () => void;
   onRemovePin?: () => void;
   hasSearched?: boolean;
-  isOpen?: boolean;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
-
 
 export const SidePanel = ({
   radius,
@@ -44,11 +46,53 @@ export const SidePanel = ({
   onTogglePinMode,
   onRemovePin,
   hasSearched = false,
-  isOpen = true
+  isCollapsed = true,
+  onToggleCollapse
 }: SidePanelProps) => {
   const { t } = useTranslation();
+  const [isHoverPeeked, setIsHoverPeeked] = useState(false);
+  const hoverTimeoutRef = useRef<number | null>(null);
 
-  // Remove pin and notify parent
+  const isEffectivelyCollapsed = isCollapsed && !isHoverPeeked;
+
+  const handleMouseEnter = () => {
+    if (hoverTimeoutRef.current !== null) {
+      window.clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    window.dispatchEvent(new CustomEvent('caelus:sidepanel-hover', { detail: { isHovered: true } }));
+    if (isCollapsed) setIsHoverPeeked(true);
+  };
+
+  const handleMouseLeave = () => {
+    hoverTimeoutRef.current = window.setTimeout(() => {
+      setIsHoverPeeked(false);
+      window.dispatchEvent(new CustomEvent('caelus:sidepanel-hover', { detail: { isHovered: false } }));
+    }, 300);
+  };
+
+  const handleToggleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!isCollapsed) {
+      if (hoverTimeoutRef.current !== null) {
+        window.clearTimeout(hoverTimeoutRef.current);
+        hoverTimeoutRef.current = null;
+      }
+      setIsHoverPeeked(false);
+      window.dispatchEvent(new CustomEvent('caelus:sidepanel-hover', { detail: { isHovered: false } }));
+    }
+    onToggleCollapse?.();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimeoutRef.current !== null) {
+        window.clearTimeout(hoverTimeoutRef.current);
+      }
+      window.dispatchEvent(new CustomEvent('caelus:sidepanel-hover', { detail: { isHovered: false } }));
+    };
+  }, []);
+
   const handleRemovePin = () => {
     if (onRemovePin) {
       onRemovePin();
@@ -59,249 +103,290 @@ export const SidePanel = ({
   };
 
   return (
-    <Paper
-      elevation={0}
+    <Box
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       sx={{
-        width: '260px',
-        height: 'calc(100vh - 64px)',
         position: 'fixed',
         left: 0,
         top: 64,
+        height: 'calc(100vh - 64px)',
         zIndex: 1050,
-        background: 'rgba(255, 255, 255, 0.96)',
-        backdropFilter: 'blur(14px)',
-        borderRadius: 0,
-        transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
-        transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-        pointerEvents: isOpen ? 'auto' : 'none',
-        borderRight: '1px solid rgba(0, 0, 0, 0.1)',
-        boxShadow: '2px 0 8px rgba(0, 0, 0, 0.05)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        margin: 0,
-        padding: 0
+        pointerEvents: 'none',
       }}
     >
-      {/* Compact Sidebar Header */}
-      <Box
+      <Paper
+        elevation={0}
         sx={{
-          p: 0.5,
+          width: '280px',
+          height: '100%',
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          zIndex: 1050,
+          background: 'rgba(255, 255, 255, 0.98)',
+          backdropFilter: 'blur(12px)',
+          borderRadius: 0,
+          borderRight: '1px solid rgba(226, 232, 240, 0.9)',
+          boxShadow: '4px 0 20px rgba(15, 23, 42, 0.08)',
+          overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          gap: 0.5,
-          cursor: 'pointer',
-          background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%)',
-          borderBottom: '1px solid rgba(148, 163, 184, 0.1)',
-          transition: 'background-color 0.15s ease',
-          py: 0.75,
-          '&:hover': {
-            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(139, 92, 246, 0.08) 100%)',
-          }
+          margin: 0,
+          padding: 0,
+          pointerEvents: 'auto',
+          transform: isEffectivelyCollapsed ? 'translateX(-100%)' : 'translateX(0)',
+          transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
-        onClick={onSearchClick}
       >
-        {/* Compact Search and Pin Container */}
-        <Box sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          width: '100%',
-          px: 0.5,
-          gap: 0.5
-        }}>
-          {/* Compact Search and Pin Icons */}
-          <Box sx={{
+        {/* Header */}
+        <Box
+          sx={{
+            p: 2,
+            pb: 1.5,
             display: 'flex',
-            alignItems: 'center',
-            gap: 0.5
-          }}>
-            {/* Compact Search Icon */}
-            <Box sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 32,
-              height: 32,
-              borderRadius: '50%',
-              background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-              boxShadow: '0 2px 6px rgba(99, 102, 241, 0.25)',
-              transition: 'background-color 0.15s ease',
-              '&:hover': {
-                boxShadow: '0 3px 10px rgba(99, 102, 241, 0.4)'
-              }
-            }}>
-              <SearchIcon sx={{ color: 'white', fontSize: 18 }} />
+            flexDirection: 'column',
+            gap: 1.25,
+            background: 'linear-gradient(180deg, rgba(99, 102, 241, 0.06) 0%, rgba(255, 255, 255, 0) 100%)',
+            borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+              <Box
+                onClick={onSearchClick}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 34,
+                  height: 34,
+                  borderRadius: '10px',
+                  background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+                  boxShadow: '0 4px 10px rgba(99, 102, 241, 0.3)',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <SearchIcon sx={{ color: 'white', fontSize: 18 }} />
+              </Box>
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
+                  Recherche & Parcelles
+                </Typography>
+                <Typography variant="caption" sx={{ color: '#64748b', fontSize: '11px' }}>
+                  Zone d&apos;étude Avignon
+                </Typography>
+              </Box>
             </Box>
 
-            {/* Compact Pin Icon */}
-            <Tooltip title={isPinMode ? 'Cancel pin drop' : 'Drop pin on map'} arrow>
-              <Box sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 32,
-                height: 32,
-                borderRadius: '50%',
-                background: isPinMode
-                  ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
-                  : pinLocation
-                    ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                    : 'linear-gradient(135deg, #64748b 0%, #475569 100%)',
-                boxShadow: isPinMode
-                  ? '0 2px 6px rgba(239, 68, 68, 0.25)'
-                  : pinLocation
-                    ? '0 2px 6px rgba(16, 185, 129, 0.25)'
-                    : '0 2px 6px rgba(100, 116, 139, 0.25)',
-                transition: 'background-color 0.15s ease',
-                cursor: 'pointer',
-                '&:hover': {
-                  boxShadow: isPinMode
-                    ? '0 3px 10px rgba(239, 68, 68, 0.4)'
-                    : pinLocation
-                      ? '0 3px 10px rgba(16, 185, 129, 0.4)'
-                      : '0 3px 10px rgba(100, 116, 139, 0.4)'
-                }
-              }}
+            <Tooltip title={isPinMode ? 'Annuler le repère' : pinLocation ? 'Supprimer le repère' : 'Placer un repère sur la carte'} arrow>
+              <Box
                 onClick={(e) => {
                   e.stopPropagation();
                   if (pinLocation) {
                     handleRemovePin();
                   } else {
-                    if (onTogglePinMode) {
-                      onTogglePinMode();
-                    }
+                    onTogglePinMode?.();
                   }
-                }}>
-                <LocationOnIcon sx={{ color: 'white', fontSize: 18 }} />
+                }}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 32,
+                  height: 32,
+                  borderRadius: '10px',
+                  background: isPinMode
+                    ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+                    : pinLocation
+                      ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+                      : '#f1f5f9',
+                  color: isPinMode || pinLocation ? '#ffffff' : '#475569',
+                  cursor: 'pointer',
+                  border: isPinMode || pinLocation ? 'none' : '1px solid #e2e8f0',
+                  transition: 'all 0.15s ease',
+                  '&:hover': {
+                    transform: 'translateY(-1px)',
+                    boxShadow: '0 4px 10px rgba(15, 23, 42, 0.12)',
+                  },
+                }}
+              >
+                <LocationOnIcon sx={{ fontSize: 17 }} />
               </Box>
             </Tooltip>
+          </Box>
 
-            {/* Pin coordinates only */}
-            {pinLocation && (
-              <Box sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                gap: 0.25,
-                ml: 0.5
-              }}>
-                <Typography variant="caption" sx={{
-                  fontSize: '8px',
-                  color: pinLocation.isValid ? '#10b981' : '#f59e0b',
-                  lineHeight: 1,
-                  fontWeight: 600
-                }}>
-                  Pin: {pinLocation.lat.toFixed(4)}, {pinLocation.lng.toFixed(4)}
+          {pinLocation && (
+            <Typography variant="caption" sx={{ fontSize: '10.5px', color: '#059669', fontWeight: 600 }}>
+              Repère: {pinLocation.lat.toFixed(4)}, {pinLocation.lng.toFixed(4)}
+            </Typography>
+          )}
+
+          {isPinMode && (
+            <Typography variant="caption" sx={{ fontSize: '10.5px', color: '#ef4444', fontWeight: 600 }}>
+              Cliquez sur la carte pour placer un repère
+            </Typography>
+          )}
+        </Box>
+
+        {/* Main Content Area */}
+        <Box sx={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          position: 'relative',
+          overflow: 'hidden'
+        }}>
+          {!hasSearched && (
+            <Box sx={{ p: 1.5 }}>
+              <Box
+                onClick={onSearchClick}
+                sx={{
+                  textAlign: 'center',
+                  py: 3,
+                  px: 2,
+                  backgroundColor: '#f8fafc',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(226, 232, 240, 0.9)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 1,
+                  cursor: 'pointer',
+                  transition: 'border-color 0.2s ease',
+                  '&:hover': {
+                    borderColor: '#a5b4fc',
+                  },
+                }}
+              >
+                <Typography variant="body2" sx={{ fontSize: '12px', color: '#334155', fontWeight: 600 }}>
+                  {t('drop_pin_or_search_to_view_parcels')}
+                </Typography>
+                <Typography variant="caption" sx={{ fontSize: '11px', color: '#64748b' }}>
+                  {t('search_by_location_or_drop_pin_on_map')}
                 </Typography>
               </Box>
-            )}
-          </Box>
+            </Box>
+          )}
 
+          {hasSearched && onFlyToParcel && (
+            <SuitableParcelsList
+              location={location}
+              radius={radius}
+              onFlyToParcel={onFlyToParcel}
+              enhancedFilters={enhancedFilters}
+              selectedZoneTypes={selectedZoneTypes}
+            />
+          )}
         </Box>
 
-        {/* Pin Status for pin mode only */}
-        {isPinMode && (
+        {/* Advanced Filters */}
+        {hasSearched && (
           <Box sx={{
-            px: 0.5,
-            py: 0.5,
-            borderTop: '1px solid rgba(148, 163, 184, 0.1)',
-            background: 'rgba(239, 68, 68, 0.05)'
+            position: 'sticky',
+            bottom: 0,
+            backgroundColor: 'rgba(255, 255, 255, 0.98)',
+            borderTop: '1px solid rgba(226, 232, 240, 0.8)',
+            zIndex: 10
           }}>
+            <Filters
+              enhancedFilters={enhancedFilters}
+              onEnhancedFilterChange={onEnhancedFilterChange}
+              selectedZoneTypes={selectedZoneTypes}
+              onZoneTypeChange={onZoneTypeChange}
+            />
+          </Box>
+        )}
+
+        {/* Footer tip matching CAELUS frontend */}
+        <Box sx={{
+          px: 1.5,
+          py: 1.25,
+          backgroundColor: '#f8fafc',
+          m: 1.5,
+          mt: 'auto',
+          borderRadius: '12px',
+          border: '1px solid rgba(226, 232, 240, 0.8)'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box
+              sx={{
+                width: 22,
+                height: 22,
+                borderRadius: '6px',
+                backgroundColor: '#ecfdf5',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <PlaceIcon sx={{ fontSize: 13, color: '#10b981' }} />
+            </Box>
             <Typography variant="caption" sx={{
-              fontSize: '8px',
-              color: '#ef4444',
-              textAlign: 'center',
-              display: 'block',
-              lineHeight: 1,
-              fontWeight: 600
+              fontSize: '11px',
+              color: '#334155',
+              fontWeight: 600,
+              lineHeight: 1.3
             }}>
-              Click on the map to drop a pin
+              Sélectionnez des parcelles sur la carte pour inspecter les risques
             </Typography>
           </Box>
-        )}
-      </Box>
-
-      {/* Placeholder for parcels list before search */}
-      {!hasSearched && (
-        <Box sx={{ px: 1, py: 2 }}>
-          <Box
-            sx={{
-              textAlign: 'center',
-              py: 4,
-              px: 2,
-              backgroundColor: 'rgba(248, 250, 252, 0.8)',
-              borderRadius: 1,
-              border: '1px solid rgba(148, 163, 184, 0.2)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 2
-            }}
-          >
-            {/* Placeholder Text */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'center' }}>
-              <Typography variant="body2" sx={{
-                fontSize: '12px',
-                color: '#475569',
-                fontWeight: 600,
-                textAlign: 'center'
-              }}>
-                {t('drop_pin_or_search_to_view_parcels')}
-              </Typography>
-              <Typography variant="caption" sx={{
-                fontSize: '10px',
-                color: '#94a3b8',
-                textAlign: 'center',
-                display: 'block'
-              }}>
-                {t('search_by_location_or_drop_pin_on_map')}
-              </Typography>
-            </Box>
-          </Box>
+          <Typography variant="caption" sx={{
+            fontSize: '10px',
+            color: '#94a3b8',
+            display: 'block',
+            mt: 0.5,
+            pl: 3.75
+          }}>
+            Données cadastrales & BRGM Géorisques
+          </Typography>
         </Box>
-      )}
+      </Paper>
 
-      {/* Main Content Area */}
-      <Box sx={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'relative',
-        overflow: 'hidden'
-      }}>
-        {/* Suitable Parcels List */}
-        {hasSearched && onFlyToParcel && (
-          <SuitableParcelsList
-            location={location}
-            radius={radius}
-            onFlyToParcel={onFlyToParcel}
-            enhancedFilters={enhancedFilters}
-            selectedZoneTypes={selectedZoneTypes}
-          />
-        )}
+      {/* Left-Edge Floating Collapse Toggle Tab */}
+      <Box
+        onClick={handleToggleClick}
+        aria-label={isCollapsed ? 'Open side panel' : 'Collapse side panel'}
+        sx={{
+          position: 'absolute',
+          left: 280,
+          top: '50%',
+          transform: isEffectivelyCollapsed ? 'translate(-280px, -50%)' : 'translate(0, -50%)',
+          width: 28,
+          height: 64,
+          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          border: '1px solid rgba(0, 0, 0, 0.05)',
+          borderLeft: 'none',
+          borderRadius: '0 12px 12px 0',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          pointerEvents: 'auto',
+          boxShadow: '4px 0 12px rgba(0,0,0,0.08)',
+          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          color: '#64748b',
+          '&:hover': {
+            backgroundColor: '#ffffff',
+            color: '#3b82f6',
+            width: 32,
+            boxShadow: '6px 0 16px rgba(0,0,0,0.12)',
+          },
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            top: -40,
+            bottom: -40,
+            left: -20,
+            right: -40,
+          }
+        }}
+      >
+        {isEffectivelyCollapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
       </Box>
-
-      {/* Advanced Filters - Fixed at bottom */}
-      {hasSearched && (
-        <Box sx={{
-          position: 'sticky',
-          bottom: 0,
-          backgroundColor: 'rgba(255, 255, 255, 0.98)',
-          borderTop: '1px solid rgba(148, 163, 184, 0.1)',
-          zIndex: 10
-        }}>
-          <Filters
-            enhancedFilters={enhancedFilters}
-            onEnhancedFilterChange={onEnhancedFilterChange}
-            selectedZoneTypes={selectedZoneTypes}
-            onZoneTypeChange={onZoneTypeChange}
-          />
-        </Box>
-      )}
-
-    </Paper>
+    </Box>
   );
 };
 

@@ -1,14 +1,8 @@
-import { Box, CircularProgress, Divider, IconButton, Tooltip } from '@mui/material';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import CenterFocusStrongIcon from '@mui/icons-material/CenterFocusStrong';
-import MyLocationIcon from '@mui/icons-material/MyLocation';
-import SearchIcon from '@mui/icons-material/Search';
-import SquareFootIcon from '@mui/icons-material/SquareFoot';
-import StraightenIcon from '@mui/icons-material/Straighten';
-import TuneIcon from '@mui/icons-material/Tune';
+import { Box, CircularProgress } from '@mui/material';
 import { Suspense, lazy, useCallback, useMemo, useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
+import { QuickActions } from '../components/mapcomponent/QuickActions';
+import ScaleControl from '../components/mapcomponent/ScaleControl';
 import { Search } from '../components/mapcomponent/Search';
 import { SidePanel } from '../components/mapcomponent/sidepanel';
 import WelcomeExplanation from '../components/WelcomeExplanation';
@@ -24,8 +18,152 @@ const DashboardContent = () => {
   const [mapInstance, setMapInstance] = useState<any>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>([0, 0]);
   const [isCriteriasOpen, setIsCriteriasOpen] = useState(false);
-  const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
+  const [isSidePanelCollapsed, setIsSidePanelCollapsed] = useState(true);
   const [showWelcome, setShowWelcome] = useState(false);
+  const [showGrid, setShowGrid] = useState(false);
+  const [quickLayersState, setQuickLayersState] = useState({ parcelles: false, risques: false });
+
+  useEffect(() => {
+    const handleQuickLayersSync = (e: Event) => {
+      const detail = (e as CustomEvent<{ parcelles: boolean; risques: boolean }>).detail;
+      if (detail) {
+        setQuickLayersState(detail);
+      }
+    };
+    window.addEventListener('caelus:quick-layers-state', handleQuickLayersSync);
+    return () => window.removeEventListener('caelus:quick-layers-state', handleQuickLayersSync);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  // Global Keyboard Shortcuts matching QuickActions dock keycaps
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        if (e.key === 'Escape') {
+          target.blur();
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('caelus:focusSearch'));
+        return;
+      }
+
+      switch (e.key.toLowerCase()) {
+        case 'm':
+          setShowRulerTool((prev) => {
+            const next = !prev;
+            if (next) setShowBufferZone(false);
+            return next;
+          });
+          break;
+        case 'b':
+          setShowBufferZone((prev) => {
+            const next = !prev;
+            if (next) setShowRulerTool(false);
+            return next;
+          });
+          break;
+        case 'g':
+          setShowGrid((prev) => !prev);
+          break;
+        case 'f':
+          handleToggleFullscreen();
+          break;
+        case '/':
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent('caelus:focusSearch'));
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleToggleFullscreen]);
+
+  // Metric Grid overlay on MapLibre
+  useEffect(() => {
+    if (!mapInstance) return;
+    const sourceId = 'caelus-metric-grid-source';
+    const layerId = 'caelus-metric-grid-layer';
+
+    const updateGrid = () => {
+      try {
+        if (!mapInstance.isStyleLoaded()) return;
+        const bounds = mapInstance.getBounds();
+        const zoom = mapInstance.getZoom();
+        const step = zoom >= 14 ? 0.005 : zoom >= 11 ? 0.02 : zoom >= 8 ? 0.1 : 0.5;
+        const minLng = Math.floor(bounds.getWest() / step) * step;
+        const maxLng = Math.ceil(bounds.getEast() / step) * step;
+        const minLat = Math.floor(bounds.getSouth() / step) * step;
+        const maxLat = Math.ceil(bounds.getNorth() / step) * step;
+
+        const features: any[] = [];
+        for (let lng = minLng; lng <= maxLng; lng += step) {
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: [[lng, minLat], [lng, maxLat]] },
+            properties: {},
+          });
+        }
+        for (let lat = minLat; lat <= maxLat; lat += step) {
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: [[minLng, lat], [maxLng, lat]] },
+            properties: {},
+          });
+        }
+
+        const data = { type: 'FeatureCollection', features };
+        const existingSource = mapInstance.getSource(sourceId);
+        if (existingSource) {
+          existingSource.setData(data);
+        } else {
+          mapInstance.addSource(sourceId, { type: 'geojson', data });
+          mapInstance.addLayer({
+            id: layerId,
+            type: 'line',
+            source: sourceId,
+            paint: {
+              'line-color': 'rgba(255, 255, 255, 0.35)',
+              'line-width': 1,
+              'line-dasharray': [2, 2],
+            },
+          });
+        }
+      } catch {
+        // Ignore while map style reloads
+      }
+    };
+
+    if (showGrid) {
+      updateGrid();
+      mapInstance.on('moveend', updateGrid);
+      mapInstance.on('styledata', updateGrid);
+    } else {
+      try {
+        if (mapInstance.getLayer(layerId)) mapInstance.removeLayer(layerId);
+        if (mapInstance.getSource(sourceId)) mapInstance.removeSource(sourceId);
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+
+    return () => {
+      mapInstance.off('moveend', updateGrid);
+      mapInstance.off('styledata', updateGrid);
+    };
+  }, [mapInstance, showGrid]);
 
   // Check for first visit on component mount
   useEffect(() => {
@@ -446,8 +584,11 @@ const DashboardContent = () => {
     }}>
       {/* Navbar */}
       <Navbar
-        onSearchClick={() => setIsCriteriasOpen(true)}
         searchQuery={searchQuery}
+        handleSearch={handleSearch}
+        setSearchQuery={setSearchQuery}
+        onLocationSelect={memoizedHandlers.handleLocationSelect}
+        onSearchTrigger={(loc) => memoizedHandlers.handleSearchTrigger(loc, radius)}
       />
 
       {/* Map Section - Full-bleed with navbar offset */}
@@ -473,41 +614,45 @@ const DashboardContent = () => {
           </Box>
         }>
           <MapComponent {...mapComponentProps} />
+
+          {/* Floating Dock Quick Actions Toolbar */}
+          <Box sx={{
+            position: 'absolute',
+            bottom: 28,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 1000,
+            display: 'flex',
+            flexDirection: 'row',
+            overflow: 'visible',
+            pointerEvents: 'none',
+            transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+          }}>
+            <Box sx={{ pointerEvents: 'auto' }}>
+              <QuickActions
+                orientation="horizontal"
+                onCenterMap={() => mapInstance?.flyTo({ center: [4.8055, 43.9493], zoom: 12, speed: 1.2 })}
+                onResetView={() => mapInstance?.flyTo({ center: [4.8055, 43.9493], zoom: 9, speed: 1.2 })}
+                onFullscreen={handleToggleFullscreen}
+                onToggleGrid={() => setShowGrid((prev) => !prev)}
+                onToggleMeasure={() => handleRulerToolToggle(!showRulerTool)}
+                onToggleBuffer={() => handleBufferZoneToggle(!showBufferZone)}
+                onTogglePinMode={handleTogglePinMode}
+                onToggleParcelles={() => window.dispatchEvent(new CustomEvent('caelus:toggle-parcelles'))}
+                onToggleRisques={() => window.dispatchEvent(new CustomEvent('caelus:toggle-risques'))}
+                isGridActive={showGrid}
+                isMeasureActive={showRulerTool}
+                isBufferActive={showBufferZone}
+                isPinModeActive={isPinMode}
+                isParcellesActive={quickLayersState.parcelles}
+                isRisquesActive={quickLayersState.risques}
+              />
+            </Box>
+          </Box>
         </Suspense>
       </Box>
 
-      {/* Left-edge SidePanel Collapse Tab */}
-      <Tooltip title={isSidePanelOpen ? 'Collapse panel' : 'Filters & Parcels'} placement="right">
-        <IconButton
-          onClick={() => setIsSidePanelOpen((prev) => !prev)}
-          size="small"
-          aria-label="Toggle filters panel"
-          sx={{
-            position: 'fixed',
-            left: isSidePanelOpen ? '260px' : 0,
-            top: '50%',
-            transform: 'translateY(-50%)',
-            zIndex: 1060,
-            width: 28,
-            height: 44,
-            borderRadius: '0 10px 10px 0',
-            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-            backdropFilter: 'blur(12px)',
-            boxShadow: '2px 4px 14px rgba(15, 23, 42, 0.14)',
-            border: '1px solid rgba(226, 232, 240, 0.9)',
-            borderLeft: 'none',
-            color: '#334155',
-            transition: 'left 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-            '&:hover': {
-              backgroundColor: '#ffffff',
-            },
-          }}
-        >
-          {isSidePanelOpen ? <ChevronLeftIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
-        </IconButton>
-      </Tooltip>
-
-      {/* SidePanel */}
+      {/* SidePanel with Hover-Peek & Edge Toggle */}
       <SidePanel
         tabValue={tabValue}
         searchQuery={searchQuery}
@@ -525,111 +670,12 @@ const DashboardContent = () => {
         onTogglePinMode={handleTogglePinMode}
         onRemovePin={handleRemovePin}
         hasSearched={hasSearched}
-        isOpen={isSidePanelOpen}
+        isCollapsed={isSidePanelCollapsed}
+        onToggleCollapse={() => setIsSidePanelCollapsed((prev) => !prev)}
       />
 
-      {/* Floating Bottom-Center Glassmorphic Dock */}
-      <Box
-        sx={{
-          position: 'fixed',
-          bottom: 24,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 1070,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.75,
-          px: 1.5,
-          py: 0.75,
-          borderRadius: '999px',
-          backgroundColor: 'rgba(255, 255, 255, 0.84)',
-          backdropFilter: 'blur(18px)',
-          border: '1px solid rgba(255, 255, 255, 0.65)',
-          boxShadow: '0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06)',
-        }}
-      >
-        <Tooltip title="Center on Avignon" arrow>
-          <IconButton
-            size="small"
-            onClick={() => mapInstance?.flyTo({ center: [4.8055, 43.9493], zoom: 12, speed: 1.2 })}
-            sx={{ color: '#334155', width: 38, height: 38 }}
-          >
-            <MyLocationIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-
-        <Tooltip title={isPinMode ? 'Cancel Pin Mode' : 'Drop Site Pin'} arrow>
-          <IconButton
-            size="small"
-            onClick={handleTogglePinMode}
-            sx={{
-              width: 38,
-              height: 38,
-              bgcolor: isPinMode ? 'rgba(59, 130, 246, 0.16)' : 'transparent',
-              color: isPinMode ? '#2563eb' : '#334155',
-            }}
-          >
-            <CenterFocusStrongIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-
-        <Tooltip title="Filters & Parcels" arrow>
-          <IconButton
-            size="small"
-            onClick={() => setIsSidePanelOpen((prev) => !prev)}
-            sx={{
-              width: 38,
-              height: 38,
-              bgcolor: isSidePanelOpen ? 'rgba(59, 130, 246, 0.16)' : 'transparent',
-              color: isSidePanelOpen ? '#2563eb' : '#334155',
-            }}
-          >
-            <TuneIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-
-        <Divider orientation="vertical" flexItem sx={{ mx: 0.5, my: 0.75, borderColor: 'rgba(148, 163, 184, 0.35)' }} />
-
-        <Tooltip title="Ruler Tool" arrow>
-          <IconButton
-            size="small"
-            onClick={() => handleRulerToolToggle(!showRulerTool)}
-            sx={{
-              width: 38,
-              height: 38,
-              bgcolor: showRulerTool ? 'rgba(59, 130, 246, 0.16)' : 'transparent',
-              color: showRulerTool ? '#2563eb' : '#334155',
-            }}
-          >
-            <StraightenIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-
-        <Tooltip title="Buffer Zone" arrow>
-          <IconButton
-            size="small"
-            onClick={() => handleBufferZoneToggle(!showBufferZone)}
-            sx={{
-              width: 38,
-              height: 38,
-              bgcolor: showBufferZone ? 'rgba(59, 130, 246, 0.16)' : 'transparent',
-              color: showBufferZone ? '#2563eb' : '#334155',
-            }}
-          >
-            <SquareFootIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-
-        <Tooltip title="Search Location" arrow>
-          <IconButton
-            size="small"
-            onClick={() => setIsCriteriasOpen(true)}
-            sx={{ color: '#334155', width: 38, height: 38 }}
-          >
-            <SearchIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      </Box>
+      {/* Native MapLibre Dynamic Scale Control */}
+      <ScaleControl map={mapInstance} />
 
       {/* Search Overlay */}
       <Search

@@ -1,14 +1,18 @@
 import {
     LegendToggle
 } from '@mui/icons-material';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import {
     Box,
     Card,
     CardContent,
+    Chip,
     Divider,
+    IconButton,
     Typography
 } from '@mui/material';
-import React, { memo } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAP_CONFIG } from '../config/mapConfig';
 import { getPluInformationLegendContent, getPluPrescriptionsLegendContent, getPluZoningLegendContent } from './mapcomponent/legend/PLUlegend';
@@ -68,6 +72,35 @@ const DynamicLegend: React.FC<DynamicLegendProps> = ({
   showSeismicV1 = false,
 }) => {
   const { t } = useTranslation();
+  const [isMinimized, setIsMinimized] = useState(() => {
+    try {
+      const saved = localStorage.getItem('caelus_legend_minimized');
+      return saved !== null ? JSON.parse(saved) : false;
+    } catch {
+      return false;
+    }
+  });
+  const [isSidePanelActive, setIsSidePanelActive] = useState(false);
+
+  useEffect(() => {
+    const handleSidePanelHover = (e: Event) => {
+      const customEvent = e as CustomEvent<{ isHovered: boolean }>;
+      setIsSidePanelActive(Boolean(customEvent.detail?.isHovered));
+    };
+    window.addEventListener('caelus:sidepanel-hover', handleSidePanelHover);
+    return () => window.removeEventListener('caelus:sidepanel-hover', handleSidePanelHover);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('caelus_legend_minimized', JSON.stringify(isMinimized));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isMinimized]);
+
+  const isTemporarilyHidden = Boolean(isSidePanelActive && !isMinimized);
+
   if ((!MAP_CONFIG.enableRiskVisualization || !visible) && !showSevesoInstallations && !showSeismicZones && !showInondationV1 && !showAlearg && !showMvtLocalise && !showCavitesNonMinieresBRGM && !showCanalisationsNetwork && !showIndustrialInstallations && !showSspEtablissement && !showSspClassificationSis && !showSspInstruction && !showPluInformation && !showPluZoning && !showPluPrescriptions && !showRTENetwork && !showPprnPerimetreInond && !showPprnSeisme && !showSeismicV1) {
     return null;
   }
@@ -818,112 +851,182 @@ const DynamicLegend: React.FC<DynamicLegendProps> = ({
     if (showPprnSeisme) legendItems.push({ name: 'PprnSeisme', color: '#E38B86' });
     if (showSeismicV1) legendItems.push({ name: 'SeismicV1', color: '#ff0000' });
 
-    // Use consistent width for all legend content
-    const cardWidth = 350;
-    const cardMaxWidth = 400;
+    const cardWidth = 310;
+    const cardMaxWidth = 350;
 
     return (
       <Card sx={{
-        minWidth: cardWidth,
-        maxWidth: cardMaxWidth,
-        maxHeight: '70vh',
-        backgroundColor: "rgba(255, 255, 255, 0.95)",
-        backdropFilter: "blur(8px)",
-        boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
-        borderRadius: 2,
-        border: "1px solid rgba(0, 0, 0, 0.08)",
-        transition: 'min-width 0.3s ease, max-width 0.3s ease'
+        minWidth: isMinimized ? 'auto' : cardWidth,
+        maxWidth: isMinimized ? 'auto' : cardMaxWidth,
+        maxHeight: '68vh',
+        backgroundColor: "rgba(255, 255, 255, 0.96)",
+        backdropFilter: "blur(14px)",
+        boxShadow: "0 12px 32px -4px rgba(15, 23, 42, 0.15), 0 4px 12px rgba(0, 0, 0, 0.05)",
+        borderRadius: isMinimized ? '20px' : '18px',
+        border: "1px solid rgba(226, 232, 240, 0.9)",
+        transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+        opacity: isTemporarilyHidden ? 0 : 1,
+        visibility: isTemporarilyHidden ? 'hidden' : 'visible',
+        pointerEvents: isTemporarilyHidden ? 'none' : 'auto',
+        transform: isTemporarilyHidden ? 'translateX(-16px)' : 'translateX(0)',
       }}>
-        <CardContent sx={{ p: 2, maxHeight: '70vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <Box sx={{ display: "flex", alignItems: "center", mb: 2, flexShrink: 0 }}>
-            <LegendToggle sx={{ fontSize: 18, mr: 1, color: "#3b82f6" }} />
-            <Typography variant="h6" sx={{ fontWeight: 600, color: "#1e293b", fontSize: '16px' }}>
-              {t("map_legend")}
-            </Typography>
-            <Box sx={{ ml: 'auto', display: 'flex', gap: 0.5 }}>
-              {legendItems.slice(0, 3).map((item) => (
-                <Box
-                  key={item.name}
+        <CardContent sx={{ p: isMinimized ? 1.25 : 1.75, pb: isMinimized ? '10px !important' : '14px !important', maxHeight: '68vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          <Box sx={{ display: "flex", alignItems: "center", mb: isMinimized ? 0 : 1.5, flexShrink: 0, justifyContent: 'space-between', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box
+                sx={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: '8px',
+                  background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)',
+                  flexShrink: 0
+                }}
+              >
+                <LegendToggle sx={{ fontSize: 16, color: "#ffffff" }} />
+              </Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#0f172a", fontSize: '13px' }}>
+                {t("map_legend")}
+              </Typography>
+            </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+              {legendItems.length > 0 && (
+                <Chip
+                  size="small"
+                  label={`${legendItems.length}`}
                   sx={{
-                    width: 8,
-                    height: 8,
-                    backgroundColor: item.color,
-                    borderRadius: '50%',
-                    opacity: 0.7
+                    height: 20,
+                    fontSize: '10.5px',
+                    fontWeight: 700,
+                    backgroundColor: '#eff6ff',
+                    color: '#2563eb',
+                    border: '1px solid #bfdbfe'
                   }}
                 />
-              ))}
-              {legendItems.length > 3 && (
-                <Typography variant="caption" sx={{ color: '#64748b', fontSize: '10px' }}>
-                  +{legendItems.length - 3}
-                </Typography>
               )}
+              <IconButton
+                size="small"
+                onClick={() => setIsMinimized(!isMinimized)}
+                aria-label={isMinimized ? 'Expand legend' : 'Collapse legend'}
+                sx={{
+                  width: 26,
+                  height: 26,
+                  backgroundColor: '#f1f5f9',
+                  color: '#64748b',
+                  transition: 'all 0.15s ease',
+                  '&:hover': {
+                    backgroundColor: '#e2e8f0',
+                    color: '#0f172a'
+                  }
+                }}
+              >
+                {isMinimized ? <KeyboardArrowUpIcon sx={{ fontSize: 18 }} /> : <KeyboardArrowDownIcon sx={{ fontSize: 18 }} />}
+              </IconButton>
             </Box>
           </Box>
 
-          <Box sx={{
-            flex: 1,
-            overflow: 'auto',
-            pr: 1,
-            '&::-webkit-scrollbar': {
-              width: '6px',
-            },
-            '&::-webkit-scrollbar-track': {
-              background: 'rgba(0, 0, 0, 0.05)',
-              borderRadius: '3px',
-            },
-            '&::-webkit-scrollbar-thumb': {
-              background: 'rgba(0, 0, 0, 0.2)',
-              borderRadius: '3px',
-              '&:hover': {
-                background: 'rgba(0, 0, 0, 0.3)',
+          {!isMinimized && (
+            <Box sx={{
+              flex: 1,
+              overflowY: 'auto',
+              pr: 0.5,
+              '&::-webkit-scrollbar': {
+                width: '4px',
               },
-            },
-            scrollbarWidth: 'thin',
-            scrollbarColor: 'rgba(0, 0, 0, 0.2) rgba(0, 0, 0, 0.05)'
-          }}>
-            {getLegendContent()}
-          </Box>
-
-          <Box sx={{ mt: 2, pt: 2, borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-          </Box>
+              '&::-webkit-scrollbar-track': {
+                background: 'transparent',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                background: 'rgba(148, 163, 184, 0.4)',
+                borderRadius: '4px',
+                '&:hover': {
+                  background: 'rgba(100, 116, 139, 0.6)',
+                },
+              },
+            }}>
+              {getLegendContent()}
+            </Box>
+          )}
         </CardContent>
       </Card>
     );
   }
 
   const legendContent = (
-    <Box>
-      <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>
+    <Box sx={{ py: 0.5 }}>
+      <Typography variant="caption" sx={{ fontWeight: 600, color: '#475569', display: 'block', mb: 1 }}>
         {t('default_view')}
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Box sx={{ width: 12, height: 12, backgroundColor: '#e74c3c', borderRadius: 1 }} />
-        <Typography variant="caption">{t('all_parcels_default_color')}</Typography>
+        <Box sx={{ width: 10, height: 10, backgroundColor: '#e74c3c', borderRadius: '50%' }} />
+        <Typography variant="caption" sx={{ color: '#64748b', fontSize: '11px' }}>
+          {t('all_parcels_default_color')}
+        </Typography>
       </Box>
     </Box>
   );
 
   return (
     <Card sx={{
-      minWidth: 350,
-      maxWidth: 400,
-      backgroundColor: "rgba(255, 255, 255, 0.95)",
-      backdropFilter: "blur(8px)",
-      boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
-      borderRadius: 2,
-      transition: 'min-width 0.3s ease, max-width 0.3s ease'
+      minWidth: isMinimized ? 'auto' : 270,
+      maxWidth: isMinimized ? 'auto' : 310,
+      backgroundColor: "rgba(255, 255, 255, 0.96)",
+      backdropFilter: "blur(14px)",
+      boxShadow: "0 12px 32px -4px rgba(15, 23, 42, 0.15), 0 4px 12px rgba(0, 0, 0, 0.05)",
+      border: "1px solid rgba(226, 232, 240, 0.9)",
+      borderRadius: isMinimized ? '20px' : '18px',
+      transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+      opacity: isTemporarilyHidden ? 0 : 1,
+      visibility: isTemporarilyHidden ? 'hidden' : 'visible',
+      pointerEvents: isTemporarilyHidden ? 'none' : 'auto',
+      transform: isTemporarilyHidden ? 'translateX(-16px)' : 'translateX(0)',
     }}>
-      <CardContent sx={{ p: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-          <LegendToggle sx={{ fontSize: 18, mr: 1, color: "#3b82f6" }} />
-          <Typography variant="h6" sx={{ fontWeight: 600, color: "#1e293b" }}>
-            {t("map_legend")}
-          </Typography>
+      <CardContent sx={{ p: isMinimized ? 1.25 : 1.75, pb: isMinimized ? '10px !important' : '14px !important' }}>
+        <Box sx={{ display: "flex", alignItems: "center", mb: isMinimized ? 0 : 1.5, justifyContent: 'space-between', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box
+              sx={{
+                width: 28,
+                height: 28,
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)',
+                flexShrink: 0
+              }}
+            >
+              <LegendToggle sx={{ fontSize: 16, color: "#ffffff" }} />
+            </Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "#0f172a", fontSize: '13px' }}>
+              {t("map_legend")}
+            </Typography>
+          </Box>
+          <IconButton
+            size="small"
+            onClick={() => setIsMinimized(!isMinimized)}
+            aria-label={isMinimized ? 'Expand legend' : 'Collapse legend'}
+            sx={{
+              width: 26,
+              height: 26,
+              backgroundColor: '#f1f5f9',
+              color: '#64748b',
+              transition: 'all 0.15s ease',
+              '&:hover': {
+                backgroundColor: '#e2e8f0',
+                color: '#0f172a'
+              }
+            }}
+          >
+            {isMinimized ? <KeyboardArrowUpIcon sx={{ fontSize: 18 }} /> : <KeyboardArrowDownIcon sx={{ fontSize: 18 }} />}
+          </IconButton>
         </Box>
-        {legendContent}
-        <Box sx={{ mt: 2, pt: 2, borderTop: "1px solid #e2e8f0" }}>
-        </Box>
+        {!isMinimized && legendContent}
       </CardContent>
     </Card>
   );

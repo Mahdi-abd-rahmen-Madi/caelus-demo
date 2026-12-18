@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, FormControlLabel, Switch, Typography } from '@mui/material';
+import { Box, Switch, Typography } from '@mui/material';
 
 export interface LayerToggleProps {
   checked: boolean;
@@ -34,36 +34,52 @@ const LayerToggle: React.FC<LayerToggleProps> = ({
   };
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', px: 0.5, ...sx }}>
-      <FormControlLabel
-        control={
-          <Switch
-            checked={checked}
-            onChange={handleChange}
-            size={size}
-            disabled={disabled}
-            sx={{
-              '& .MuiSwitch-switchBase.Mui-checked': {
-                color: color,
-              },
-              '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                backgroundColor: `${color}33`, // Add transparency
-              },
-            }}
-          />
-        }
-        label={
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            {indicator}
-            <Typography variant="caption" sx={{
-              fontSize: '9px',
-              color: 'rgba(0, 0, 0, 0.8)'
-            }}>
-              {label}
-            </Typography>
-          </Box>
-        }
-        sx={{ flexDirection: 'row', gap: 0.5 }}
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        px: 1,
+        py: 0.4,
+        borderRadius: '8px',
+        transition: 'all 0.15s ease',
+        '&:hover': {
+          backgroundColor: 'rgba(99, 102, 241, 0.04)'
+        },
+        ...sx
+      }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pr: 0.5, flex: 1, minWidth: 0 }}>
+        {indicator}
+        <Typography
+          variant="body2"
+          component="div"
+          noWrap
+          title={typeof label === 'string' ? label : undefined}
+          sx={{
+            fontSize: '11.5px',
+            fontWeight: checked ? 600 : 450,
+            color: checked ? '#1e293b' : 'rgba(51, 65, 85, 0.9)',
+            lineHeight: 1.3
+          }}
+        >
+          {label}
+        </Typography>
+      </Box>
+      <Switch
+        checked={checked}
+        onChange={handleChange}
+        size={size}
+        disabled={disabled}
+        sx={{
+          flexShrink: 0,
+          '& .MuiSwitch-switchBase.Mui-checked': {
+            color: color,
+          },
+          '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+            backgroundColor: `${color}44`,
+          },
+        }}
       />
     </Box>
   );
