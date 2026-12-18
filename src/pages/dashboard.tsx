@@ -91,18 +91,35 @@ const DashboardContent = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleToggleFullscreen]);
 
-  // Metric Grid overlay on MapLibre
+  // Metric Grid & Story 1km Proximity Buffer Ring overlay on MapLibre
   useEffect(() => {
     if (!mapInstance) return;
     const sourceId = 'caelus-metric-grid-source';
     const layerId = 'caelus-metric-grid-layer';
+    const ringSourceId = 'caelus-story-ring-source';
+    const ringFillId = 'caelus-story-ring-fill';
+    const ringLineId = 'caelus-story-ring-line';
+    const pinLayerId = 'caelus-story-ring-pin';
+
+    const buildCirclePolygon = (centerLng: number, centerLat: number, radiusKm: number, steps = 64) => {
+      const coords: [number, number][] = [];
+      const earthRadiusKm = 6371;
+      const latRad = (centerLat * Math.PI) / 180;
+      const dLat = (radiusKm / earthRadiusKm) * (180 / Math.PI);
+      const dLng = dLat / Math.cos(latRad);
+      for (let i = 0; i <= steps; i++) {
+        const theta = (i / steps) * 2 * Math.PI;
+        coords.push([centerLng + dLng * Math.cos(theta), centerLat + dLat * Math.sin(theta)]);
+      }
+      return coords;
+    };
 
     const updateGrid = () => {
       try {
         if (!mapInstance.isStyleLoaded()) return;
         const bounds = mapInstance.getBounds();
         const zoom = mapInstance.getZoom();
-        const step = zoom >= 14 ? 0.005 : zoom >= 11 ? 0.02 : zoom >= 8 ? 0.1 : 0.5;
+        const step = zoom >= 14 ? 0.005 : zoom >= 11 ? 0.015 : zoom >= 8 ? 0.1 : 0.5;
         const minLng = Math.floor(bounds.getWest() / step) * step;
         const maxLng = Math.ceil(bounds.getEast() / step) * step;
         const minLat = Math.floor(bounds.getSouth() / step) * step;
@@ -135,11 +152,69 @@ const DashboardContent = () => {
             type: 'line',
             source: sourceId,
             paint: {
-              'line-color': 'rgba(255, 255, 255, 0.35)',
-              'line-width': 1,
-              'line-dasharray': [2, 2],
+              'line-color': 'rgba(16, 185, 129, 0.55)',
+              'line-width': 1.2,
+              'line-dasharray': [3, 3],
             },
           });
+        }
+
+        // Render a vivid 1 km proximity analysis ring when Story Tour is active
+        if (isStoryOpen) {
+          const ringData = {
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                geometry: { type: 'Polygon', coordinates: [buildCirclePolygon(4.8335, 43.9375, 1.0)] },
+                properties: { kind: 'ring' },
+              },
+              {
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [4.8335, 43.9375] },
+                properties: { kind: 'center' },
+              },
+            ],
+          };
+          const existingRing = mapInstance.getSource(ringSourceId);
+          if (existingRing) {
+            existingRing.setData(ringData);
+          } else {
+            mapInstance.addSource(ringSourceId, { type: 'geojson', data: ringData });
+            mapInstance.addLayer({
+              id: ringFillId,
+              type: 'fill',
+              source: ringSourceId,
+              filter: ['==', ['get', 'kind'], 'ring'],
+              paint: {
+                'fill-color': '#10b981',
+                'fill-opacity': 0.16,
+              },
+            });
+            mapInstance.addLayer({
+              id: ringLineId,
+              type: 'line',
+              source: ringSourceId,
+              filter: ['==', ['get', 'kind'], 'ring'],
+              paint: {
+                'line-color': '#10b981',
+                'line-width': 3,
+                'line-dasharray': [2, 1.5],
+              },
+            });
+            mapInstance.addLayer({
+              id: pinLayerId,
+              type: 'circle',
+              source: ringSourceId,
+              filter: ['==', ['get', 'kind'], 'center'],
+              paint: {
+                'circle-radius': 8,
+                'circle-color': '#10b981',
+                'circle-stroke-width': 3,
+                'circle-stroke-color': '#ffffff',
+              },
+            });
+          }
         }
       } catch {
         // Ignore while map style reloads
@@ -154,6 +229,10 @@ const DashboardContent = () => {
       try {
         if (mapInstance.getLayer(layerId)) mapInstance.removeLayer(layerId);
         if (mapInstance.getSource(sourceId)) mapInstance.removeSource(sourceId);
+        if (mapInstance.getLayer(pinLayerId)) mapInstance.removeLayer(pinLayerId);
+        if (mapInstance.getLayer(ringLineId)) mapInstance.removeLayer(ringLineId);
+        if (mapInstance.getLayer(ringFillId)) mapInstance.removeLayer(ringFillId);
+        if (mapInstance.getSource(ringSourceId)) mapInstance.removeSource(ringSourceId);
       } catch {
         // Ignore cleanup errors
       }
@@ -163,7 +242,7 @@ const DashboardContent = () => {
       mapInstance.off('moveend', updateGrid);
       mapInstance.off('styledata', updateGrid);
     };
-  }, [mapInstance, showGrid]);
+  }, [mapInstance, showGrid, isStoryOpen]);
 
   const handleStoryApplyGrid = useCallback((visible: boolean) => {
     setShowGrid(visible);
