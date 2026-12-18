@@ -44,7 +44,7 @@ export const InlineSearch = memo(({
   const [results, setResults] = useState<GeocodedLocation[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [searchHistory, setSearchHistory] = useState<GeocodedLocation[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -52,9 +52,13 @@ export const InlineSearch = memo(({
       if (onToggleExpanded && !expanded) {
         onToggleExpanded();
       }
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 100);
+      window.setTimeout(() => {
+        const input = containerRef.current?.querySelector('input');
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }, 50);
     };
 
     window.addEventListener('caelus:focusSearch', handleFocusSearch as EventListener);
@@ -201,7 +205,7 @@ export const InlineSearch = memo(({
   };
 
   return (
-    <Box className="tour-search" sx={{ width: variant === 'navbar' ? { xs: '100%', sm: 400 } : '100%' }}>
+    <Box ref={containerRef} className="tour-search" sx={{ width: variant === 'navbar' ? { xs: '100%', sm: 400 } : '100%' }}>
       {variant === 'sidebar' && (
         <Box
           sx={{
@@ -259,7 +263,6 @@ export const InlineSearch = memo(({
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  inputRef={inputRef}
                   placeholder="Entrez une localisation"
                   size="small"
                   InputProps={{

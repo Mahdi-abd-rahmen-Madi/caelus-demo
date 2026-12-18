@@ -50,6 +50,7 @@ interface StoryChapter {
   };
   layers: StoryLayerPreset;
   showGrid?: boolean;
+  showStoryRing?: boolean;
   en: {
     eyebrow: string;
     title: string;
@@ -292,20 +293,21 @@ const STORY_CHAPTERS: StoryChapter[] = [
       showRailwayNetwork: false,
     },
     showGrid: true,
+    showStoryRing: true,
     en: {
       eyebrow: '06 • SPATIAL ANALYSIS TOOLKIT',
       title: 'Interactive Buffers, Measurements & Live Geocoding',
-      body: 'Analysts don’t just view maps—they measure. Notice the live 1 km proximity buffer ring and metric grid centered on Avignon’s industrial hub. Use the floating dock below for distance measurement (M), buffers (B), grid (G), or search (/).',
+      body: 'Analysts don’t just view maps—they measure. Notice the live 1 km proximity buffer ring and metric grid centered on Avignon’s industrial hub. Use the floating dock below for distance measurement (M), buffers (B), grid (G), or search (Ctrl+F / /).',
       highlightLabel: 'Try Keyboard Shortcuts',
-      highlightValue: 'M = Ruler • B = Buffer • G = Grid • / = Search',
+      highlightValue: 'M = Ruler • B = Buffer • G = Grid • Ctrl+F or / = Search',
       stack: ['Geoplateforme Geocoder', 'Floating Glass Dock', 'Keyboard UX'],
     },
     fr: {
       eyebrow: '06 • BOÎTE À OUTILS SIG',
       title: 'Zones Tampons, Mesures & Géocodage en Direct',
-      body: 'Les analystes mesurent directement sur la carte : observez le rayon tampon de 1 km et le carroyage métrique sur la zone industrielle d’Avignon. Utilisez le dock en bas pour mesurer (M), tracer un tampon (B) ou chercher (/).',
+      body: 'Les analystes mesurent directement sur la carte : observez le rayon tampon de 1 km et le carroyage métrique sur la zone industrielle d’Avignon. Utilisez le dock en bas pour mesurer (M), tracer un tampon (B) ou chercher (Ctrl+F / /).',
       highlightLabel: 'Raccourcis clavier',
-      highlightValue: 'M = Règle • B = Tampon • G = Grille • / = Recherche',
+      highlightValue: 'M = Règle • B = Tampon • G = Grille • Ctrl+F ou / = Recherche',
       stack: ['Géocodeur Géoplateforme', 'Dock Flottant', 'Ergonomie Clavier'],
     },
   },
@@ -356,6 +358,7 @@ interface StoryTourProps {
   mapInstance: any;
   onClose: () => void;
   onApplyGrid?: (visible: boolean) => void;
+  onApplyStoryRing?: (visible: boolean) => void;
 }
 
 export const StoryTour: React.FC<StoryTourProps> = memo(({
@@ -363,6 +366,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
   mapInstance,
   onClose,
   onApplyGrid,
+  onApplyStoryRing,
 }) => {
   const { i18n } = useTranslation();
   const isFr = i18n.language?.startsWith('fr');
@@ -392,6 +396,9 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
     if (onApplyGrid) {
       onApplyGrid(Boolean(chapter.showGrid));
     }
+    if (onApplyStoryRing) {
+      onApplyStoryRing(Boolean(chapter.showStoryRing));
+    }
 
     if (mapInstance && typeof mapInstance.flyTo === 'function') {
       try {
@@ -407,7 +414,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
         // Ignore if map style is still initializing
       }
     }
-  }, [open, stepIndex, chapter, mapInstance, onApplyGrid]);
+  }, [open, stepIndex, chapter, mapInstance, onApplyGrid, onApplyStoryRing]);
 
   // Auto-play slideshow timer
   useEffect(() => {
@@ -431,9 +438,10 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
     } else {
       setIsPlaying(false);
       onApplyGrid?.(false);
+      onApplyStoryRing?.(false);
       onClose();
     }
-  }, [stepIndex, onClose, onApplyGrid]);
+  }, [stepIndex, onClose, onApplyGrid, onApplyStoryRing]);
 
   const handlePrev = useCallback(() => {
     setStepIndex((prev) => Math.max(0, prev - 1));
@@ -442,6 +450,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
   const handleExit = useCallback(() => {
     setIsPlaying(false);
     onApplyGrid?.(false);
+    onApplyStoryRing?.(false);
     if (mapInstance && typeof mapInstance.easeTo === 'function') {
       try {
         mapInstance.easeTo({ pitch: 0, bearing: 0, duration: 700 });
@@ -450,7 +459,7 @@ export const StoryTour: React.FC<StoryTourProps> = memo(({
       }
     }
     onClose();
-  }, [mapInstance, onClose, onApplyGrid]);
+  }, [mapInstance, onClose, onApplyGrid, onApplyStoryRing]);
 
   // Keyboard navigation for slideshow feel
   useEffect(() => {
