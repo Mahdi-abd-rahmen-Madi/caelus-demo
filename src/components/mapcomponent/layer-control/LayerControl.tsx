@@ -26,6 +26,7 @@ interface LayerControlProps {
   internalSelectedBaseMap: BaseMapType;
   currentZoom: number;
   showRailwayNetwork: boolean;
+  showANFRStations?: boolean;
   // Enedis V2 props
   showEnedisV2Network: boolean;
   enedisV2Layers: EnedisV2Layers;
@@ -64,6 +65,7 @@ interface LayerControlProps {
   bdtopoLayers: BDTOPOLayers;
   onBaseMapChange: (value: BaseMapType) => void;
   onRailwayNetworkToggle: (visible: boolean) => void;
+  onANFRStationsToggle?: (visible: boolean) => void;
   // Enedis V2 handlers
   onEnedisV2NetworkToggle: (visible: boolean) => void;
   onEnedisV2LayerToggle: (layer: string, visible: boolean) => void;
@@ -107,6 +109,7 @@ const LayerControl: React.FC<LayerControlProps> = ({
   internalSelectedBaseMap,
   currentZoom,
   showRailwayNetwork,
+  showANFRStations = false,
   // Enedis V2 props
   showEnedisV2Network,
   enedisV2Layers,
@@ -145,6 +148,7 @@ const LayerControl: React.FC<LayerControlProps> = ({
   bdtopoLayers,
   onBaseMapChange,
   onRailwayNetworkToggle,
+  onANFRStationsToggle,
   // Enedis V2 handlers
   onEnedisV2NetworkToggle,
   onEnedisV2LayerToggle,
@@ -192,6 +196,7 @@ const LayerControl: React.FC<LayerControlProps> = ({
   const activeCount = useMemo(() => {
     const flags = [
       showRailwayNetwork,
+      showANFRStations,
       showEnedisV2Network,
       showCanalisationsNetwork,
       showIndustrialInstallations,
@@ -215,6 +220,7 @@ const LayerControl: React.FC<LayerControlProps> = ({
     return flags.filter(Boolean).length;
   }, [
     showRailwayNetwork,
+    showANFRStations,
     showEnedisV2Network,
     showCanalisationsNetwork,
     showIndustrialInstallations,
@@ -422,10 +428,12 @@ const LayerControl: React.FC<LayerControlProps> = ({
             {/* Infrastructure Section */}
             <InfrastructureControls
               showRailwayNetwork={showRailwayNetwork}
+              showANFRStations={showANFRStations}
               showEnedisV2Network={showEnedisV2Network}
               enedisV2Layers={enedisV2Layers}
               rteTensionMode={rteTensionMode}
               onRailwayNetworkToggle={onRailwayNetworkToggle}
+              onANFRStationsToggle={onANFRStationsToggle}
               onEnedisV2NetworkToggle={onEnedisV2NetworkToggle}
               onEnedisV2LayerToggle={onEnedisV2LayerToggle}
               onRTETensionModeToggle={onRTETensionModeToggle}
@@ -538,7 +546,7 @@ const LayerControl: React.FC<LayerControlProps> = ({
                   <LockOutlinedIcon sx={{ fontSize: 13, color: '#6366f1' }} />
                 </Box>
                 {[
-                  { label: 'Fibre ARCEP & ANFR 5G', color: '#06b6d4' },
+                  { label: 'Fibre ARCEP / ZAPM & DC', color: '#06b6d4' },
                   { label: 'Eau & Cooling (BNPE/STEP)', color: '#3b82f6' },
                   { label: 'Natura 2000 & SUP', color: '#10b981' },
                   { label: 'Rapports PDF (10+ pages)', color: '#8b5cf6' },

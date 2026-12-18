@@ -7,6 +7,7 @@ interface MobileLayerControlProps {
     internalSelectedBaseMap: BaseMapType;
     currentZoom: number;
     showRailwayNetwork: boolean;
+    showANFRStations?: boolean;
     // Enedis V2 props
     showEnedisV2Network: boolean;
     enedisV2Layers: {
@@ -65,6 +66,7 @@ interface MobileLayerControlProps {
     };
     onBaseMapChange: (value: BaseMapType) => void;
     onRailwayNetworkToggle: (visible: boolean) => void;
+    onANFRStationsToggle?: (visible: boolean) => void;
     // Enedis V2 handlers
     onEnedisV2NetworkToggle: (visible: boolean) => void;
     onEnedisV2LayerToggle: (layer: string, visible: boolean) => void;

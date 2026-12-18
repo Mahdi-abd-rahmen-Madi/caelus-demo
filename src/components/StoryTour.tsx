@@ -37,6 +37,7 @@ export interface StoryLayerPreset {
   showCanalisationsNetwork?: boolean;
   rteTensionMode?: boolean;
   showRailwayNetwork?: boolean;
+  showANFRStations?: boolean;
 }
 
 export type SneakPeekMode = 'none' | 'telecom' | 'water' | 'project' | 'pdf';
@@ -96,6 +97,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       showCanalisationsNetwork: false,
       rteTensionMode: false,
       showRailwayNetwork: false,
+      showANFRStations: false,
     },
     showGrid: false,
     en: {
@@ -256,23 +258,24 @@ const STORY_CHAPTERS: StoryChapter[] = [
       showCanalisationsNetwork: false,
       rteTensionMode: true,
       showRailwayNetwork: true,
+      showANFRStations: true,
     },
     showGrid: false,
     en: {
-      eyebrow: '05 • POWER & CONNECTIVITY',
-      title: 'RTE High-Voltage Grid & Rail Corridors',
-      body: 'Grid capacity is the #1 bottleneck in European datacenter expansion. Caelus renders RTE high-voltage transmission networks alongside national railway corridors so teams can evaluate substation distance and fiber/transport access at a glance.',
-      highlightLabel: 'Infrastructure Active',
-      highlightValue: 'RTE High-Voltage Lines (45kV–400kV) • Rail Network',
-      stack: ['Multi-Source GeoJSON', 'proj4 CRS', 'WebGL Styling'],
+      eyebrow: '05 • POWER, RAIL & TELECOM (5G)',
+      title: 'RTE High-Voltage Grid, Rail & Live ANFR 5G Towers',
+      body: 'Power and connectivity drive datacenter viability. Caelus combines RTE high-voltage lines, railway corridors, and 172 real official ANFR 5G+ (3.5 GHz) & 4G antenna stations across Avignon—click any 5G+ badge to inspect operators and tower height.',
+      highlightLabel: 'Live Infrastructure Layers',
+      highlightValue: 'RTE High-Voltage • Rail • 172 Official ANFR 5G+/4G Towers',
+      stack: ['ANFR Open Data', 'Canvas 2x Badges', 'RTE GeoJSON', 'WebGL'],
     },
     fr: {
-      eyebrow: '05 • ÉNERGIE & RÉSEAUX',
-      title: 'Réseau Haute Tension RTE & Corridors Ferroviaires',
-      body: 'La capacité électrique est le premier goulot d’étranglement des datacenters. Caelus cartographie les lignes haute tension RTE et le réseau ferroviaire pour évaluer immédiatement la proximité des postes sources.',
-      highlightLabel: 'Infrastructures actives',
-      highlightValue: 'Lignes RTE (45kV–400kV) • Réseau Ferroviaire',
-      stack: ['GeoJSON Multi-Sources', 'proj4 CRS', 'Rendu WebGL'],
+      eyebrow: '05 • ÉNERGIE, RAIL & TÉLÉCOM (5G)',
+      title: 'Réseau RTE, Rail & Antennes ANFR 5G en Direct',
+      body: 'Énergie et connectivité conditionnent tout datacenter. Caelus combine les lignes RTE haute tension, le rail et 172 antennes officielles ANFR 5G+ (3,5 GHz) et 4G à Avignon — cliquez sur un badge 5G+ pour voir opérateurs et hauteur.',
+      highlightLabel: 'Infrastructures en direct',
+      highlightValue: 'Lignes RTE • Rail • 172 Antennes ANFR 5G+/4G officielles',
+      stack: ['ANFR Open Data', 'Badges Canvas 2x', 'GeoJSON RTE', 'WebGL'],
     },
   },
   {
@@ -296,6 +299,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       showCanalisationsNetwork: false,
       rteTensionMode: true,
       showRailwayNetwork: false,
+      showANFRStations: false,
     },
     showGrid: false,
     showStoryRing: true,
@@ -338,6 +342,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       showCanalisationsNetwork: false,
       rteTensionMode: true,
       showRailwayNetwork: false,
+      showANFRStations: true,
     },
     showGrid: false,
     defaultSneakPeek: 'telecom',
@@ -379,6 +384,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
       showCanalisationsNetwork: true,
       rteTensionMode: true,
       showRailwayNetwork: true,
+      showANFRStations: false,
     },
     showGrid: false,
     en: {

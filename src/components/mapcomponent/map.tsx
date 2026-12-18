@@ -12,6 +12,7 @@ import DynamicLegend from '../DynamicLegend';
 import GeorisqueRapportDownload from '../GeorisqueRapportDownload';
 import BufferZone from './BufferZone';
 import MobileLayerControl from './LayerControl';
+import ANFRLayer from './anfr/ANFRLayer';
 import RadiusCircle from './RadiusCircle';
 import RulerTool from './RulerTool';
 import { getBaseMapStyle, initializeMaptilerFallback, preloadBasemapTiles, updateBasemapSource } from './basemap';
@@ -167,6 +168,7 @@ export const MapComponent = ({
     showCanalisationsNetwork: false,
     showIndustrialInstallations: false,
     showRailwayNetwork: false,
+    showANFRStations: false,
     icpeFilters: {
       '1': true, // Seuil Haut
       '2': true, // Seuil Bas
@@ -312,6 +314,7 @@ export const MapComponent = ({
           ? { ...prev.rteLayers, aerien: preset.rteTensionMode, souterrain: preset.rteTensionMode }
           : prev.rteLayers,
         showRailwayNetwork: preset.showRailwayNetwork ?? prev.showRailwayNetwork,
+        showANFRStations: preset.showANFRStations ?? false,
       }));
     };
 
@@ -619,6 +622,10 @@ export const MapComponent = ({
   // Railway network handler
   const handleRailwayNetworkToggle = useCallback((visible: boolean) => {
     updateMapState({ showRailwayNetwork: visible });
+  }, [updateMapState]);
+
+  const handleANFRStationsToggle = useCallback((visible: boolean) => {
+    updateMapState({ showANFRStations: visible });
   }, [updateMapState]);
 
   // Dynamic MVT Simple handlers
@@ -1221,6 +1228,12 @@ export const MapComponent = ({
 
       {/* RTE Network Layer */}
       <Suspense fallback={<div />}>
+        {/* ANFR 4G/5G Official Telecom Stations */}
+        <ANFRLayer
+          map={map.current}
+          visible={mapState.showANFRStations}
+        />
+
         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
           <RTE
             map={map.current}
@@ -1397,6 +1410,7 @@ export const MapComponent = ({
         internalSelectedBaseMap={mapState.internalSelectedBaseMap}
         currentZoom={mapState.zoom}
         showRailwayNetwork={mapState.showRailwayNetwork}
+        showANFRStations={mapState.showANFRStations}
         // Enedis V2 props
         showEnedisV2Network={mapState.showEnedisV2Network}
         enedisV2Layers={mapState.enedisV2Layers}
@@ -1435,6 +1449,7 @@ export const MapComponent = ({
         showRiskTrackers={mapState.showRiskTrackers}
         onBaseMapChange={handleBaseMapChange}
         onRailwayNetworkToggle={handleRailwayNetworkToggle}
+        onANFRStationsToggle={handleANFRStationsToggle}
         // Enedis V2 handlers
         onEnedisV2NetworkToggle={handleEnedisV2NetworkToggle}
         onEnedisV2LayerToggle={handleEnedisV2LayerToggle}

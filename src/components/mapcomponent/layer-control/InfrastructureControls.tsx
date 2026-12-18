@@ -8,10 +8,12 @@ import type { EnedisV2Layers } from './types/layerControlTypes';
 
 export interface InfrastructureControlsProps {
   showRailwayNetwork: boolean;
+  showANFRStations?: boolean;
   showEnedisV2Network: boolean;
   enedisV2Layers: EnedisV2Layers;
   rteTensionMode: boolean;
   onRailwayNetworkToggle: (visible: boolean) => void;
+  onANFRStationsToggle?: (visible: boolean) => void;
   onEnedisV2NetworkToggle: (visible: boolean) => void;
   onEnedisV2LayerToggle: (layer: string, visible: boolean) => void;
   onRTETensionModeToggle: (visible: boolean) => void;
@@ -19,13 +21,15 @@ export interface InfrastructureControlsProps {
 
 const InfrastructureControls: React.FC<InfrastructureControlsProps> = ({
   showRailwayNetwork,
+  showANFRStations = false,
   showEnedisV2Network,
   enedisV2Layers,
-  rteTensionMode: _rteTensionMode,
+  rteTensionMode,
   onRailwayNetworkToggle,
+  onANFRStationsToggle,
   onEnedisV2NetworkToggle,
   onEnedisV2LayerToggle,
-  onRTETensionModeToggle: _onRTETensionModeToggle
+  onRTETensionModeToggle
 }) => {
   const { t } = useTranslation();
 
@@ -55,6 +59,30 @@ const InfrastructureControls: React.FC<InfrastructureControlsProps> = ({
         layerId="railway-network"
         debugMode={false}
       />
+
+      {/* RTE High-Voltage Grid Toggle */}
+      <LayerToggle
+        checked={rteTensionMode}
+        onChange={() => onRTETensionModeToggle(!rteTensionMode)}
+        label="Réseau RTE (HT)"
+        color="#f97316"
+        indicator={<ColorIndicator color="#f97316" />}
+        layerId="rte-network"
+        debugMode={false}
+      />
+
+      {/* ANFR 4G/5G Telecom Stations Toggle */}
+      {onANFRStationsToggle && (
+        <LayerToggle
+          checked={showANFRStations}
+          onChange={() => onANFRStationsToggle(!showANFRStations)}
+          label="Antennes ANFR 4G/5G"
+          color="#7c3aed"
+          indicator={<ColorIndicator color="#7c3aed" />}
+          layerId="anfr-stations"
+          debugMode={false}
+        />
+      )}
 
       {/* Enedis V2 Toggle */}
       <LayerToggle
