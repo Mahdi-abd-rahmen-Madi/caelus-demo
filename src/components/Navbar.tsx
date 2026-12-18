@@ -1,5 +1,5 @@
 import React from 'react';
-import { Paper, Typography, Box, IconButton, Tooltip } from '@mui/material';
+import { Paper, Typography, Box, IconButton, Tooltip, Chip } from '@mui/material';
 import StraightenIcon from '@mui/icons-material/Straighten';
 import CropSquareIcon from '@mui/icons-material/CropSquare';
 import { useTranslation } from 'react-i18next';
@@ -46,18 +46,50 @@ const Navbar: React.FC<NavbarProps> = ({
         alignItems: 'center',
         width: '100%'
       }}>
-        {/* Left side - Title */}
-        <Typography
-          variant="h6"
-          component="div"
-          sx={{
-            fontWeight: 600,
-            color: '#1e293b',
-            fontSize: { xs: '1rem', sm: '1.25rem' }
-          }}
-        >
-          {t('dashboard')}
-        </Typography>
+        {/* Left side - Brand & Title */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box
+            sx={{
+              width: 32,
+              height: 32,
+              borderRadius: 1.5,
+              background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontWeight: 700,
+              fontSize: '0.95rem',
+              boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)',
+            }}
+          >
+            C
+          </Box>
+          <Typography
+            variant="h6"
+            component="div"
+            sx={{
+              fontWeight: 700,
+              color: '#1e293b',
+              letterSpacing: '-0.02em',
+              fontSize: { xs: '1rem', sm: '1.15rem' },
+            }}
+          >
+            CAELUS
+          </Typography>
+          <Chip
+            label={t('dashboard')}
+            size="small"
+            sx={{
+              display: { xs: 'none', sm: 'inline-flex' },
+              fontWeight: 500,
+              fontSize: '0.72rem',
+              bgcolor: 'rgba(59, 130, 246, 0.1)',
+              color: '#2563eb',
+              border: '1px solid rgba(59, 130, 246, 0.2)',
+            }}
+          />
+        </Box>
 
         {/* Right side - Tools, Location and Language */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>

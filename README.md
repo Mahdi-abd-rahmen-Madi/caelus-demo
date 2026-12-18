@@ -1,6 +1,6 @@
 # Caelus — Datacenter Siting & Multi-Risk GIS Platform (Public Demo)
 
-> Interactive geospatial feasibility dashboard for evaluating datacenter sites across France—combining **BRGM Georisques** hazard layers, **infrastructure proximity**, and **parcel-level risk analysis**.
+> Interactive geospatial feasibility dashboard for evaluating datacenter sites in France—combining **BRGM Georisques** hazard layers, **power & rail infrastructure proximity**, and **parcel-level risk analysis**.
 
 **Live Demo:** https://mahdi-abd-rahmen-madi.github.io/caelus-demo/
 
@@ -9,7 +9,7 @@
 ![React](https://img.shields.io/badge/React-19-61dafb)
 ![MapLibre GL](https://img.shields.io/badge/MapLibre_GL-4.5-396cb0)
 
-> **Note on Scope:** This public repository hosts the **standalone interactive frontend demo** using sanitized Avignon sample data and a mock API/tile layer. The production **Django/DRF + PostGIS backend**, **Go vector tile server**, **Celery processing pipelines**, and **proprietary scoring models** remain private.
+> **Why a Public Demo Repo?** Evaluating datacenter sites requires combining multi-hazard geological data with sensitive grid/parcel constraints. This repository hosts the **standalone interactive frontend** using sanitized Avignon sample data and a mocked API/tile layer, while keeping the production **Django/DRF + PostGIS backend**, **Go vector tile server**, **Celery pipelines**, and **proprietary scoring weights** private.
 
 ---
 
@@ -18,7 +18,7 @@
 ```mermaid
 flowchart LR
   User["Analyst / Browser"] --> UI["React 19 + MapLibre GL + MUI"]
-  UI -->|"Vector Tiles"| TileServer["Go Vector Tile Server"]
+  UI -->|"Vector Tiles (MVT + Zstd)"| TileServer["Go Vector Tile Server"]
   UI -->|"WMS Risk Layers"| BRGM["BRGM Georisques WMS (Seismic / Flood / Soil / Industrial)"]
   UI -->|"REST API"| API["Django / DRF Backend"]
   API --> DB["PostgreSQL / PostGIS (Materialized Views)"]
@@ -28,18 +28,22 @@ flowchart LR
 
 ---
 
-## Capabilities Demonstrated
+## Demo vs. Production Scope
 
-- **Multi-Hazard GIS Layer Engine:** Unified `BRGMWMSLayer` integration across seismic (`SIS_INTENSITE`, `PPRN_SEISME`), flood (`SUP_INOND`, `PPRN_PERIMETRE_INOND`), ground stability (`ALEARG`, `MVT_LOCALISE`, `CAVITE_LOCALISEE`), and industrial/polluted sites (`INSTALLATIONS_CLASSEES_SIMPLIFIE`, `CANALISATIONS`, `SSP_*`).
-- **Datacenter Feasibility & Siting:** Vacant parcel screening, power/transport infrastructure proximity (railways, Enedis), PLU urban zoning, and multi-risk overlays.
-- **High-Performance Tile & Query Pipeline *(Private Backend)*:** Pre-aggregated PostGIS materialized views, Python EDIGEO/parcelle ETL, and a custom Go vector tile server behind Caddy.
+| Capability | Public Demo (`caelus-demo`) | Production Stack *(Private)* |
+|---|---|---|
+| **Interactive Map & Layer Engine** | MapLibre GL + direct BRGM WMS + Avignon parcels | MapLibre GL + custom Go MVT server + nationwide parcels |
+| **Hazard & Risk Overlays** | Seismic, Flood, Soil (`ALEARG`), Industrial (`ICPE`, `SSP`), Nuclear | Full BRGM Georisques + automated background PDF risk reports |
+| **Infrastructure & Siting** | Railways, Enedis, RTE, PLU zoning, measurement & buffer tools | Multi-criteria datacenter feasibility scoring & polygon analysis |
+| **Backend & Data Pipeline** | Mock API interceptor + Vite mock tile server | Django/DRF, PostgreSQL/PostGIS materialized views, Celery, Python EDIGEO ETL |
 
 ---
 
-## Tech Stack
+## Engineering Highlights
 
-- **Public Demo:** TypeScript, React 19, MapLibre GL, Material-UI, i18next, Vite
-- **Full Production Stack:** Django / DRF, Celery, PostgreSQL / PostGIS, Go (Vector Tiles), Python ETL, Docker, Caddy
+- **Centralized BRGM WMS Engine (`src/utils/brgmWMSLayer.tsx`):** Manages multiple BRGM endpoints, CRS/SRS negotiation, preconnection hints, and clean layer lifecycle.
+- **Performance-First Frontend:** Route-level `React.lazy` code splitting, manual Vite vendor/MapLibre/MUI/Geo chunks, `zstd-wasm` vector-tile decoding, `proj4` coordinate transforms, and Web Vitals telemetry.
+- **Bilingual UI:** Full English/French localization via `i18next`.
 
 ---
 
