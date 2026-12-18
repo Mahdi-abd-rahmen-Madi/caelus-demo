@@ -3,17 +3,42 @@ import type { IGNLayerConfig, IGNVectorTileConfig } from '../../../utils/ignVect
 import IGNVectorTileLayer from '../../../utils/ignVectorTileLayer';
 import type { BDTOPOFeature, BDTOPOLayerType, BDTOPOProps } from './types';
 
+// Real IGN BD TOPO building height expression (hauteur in meters, fallback 5m)
+const REAL_HEIGHT_EXPRESSION: any = [
+  'coalesce',
+  ['to-number', ['get', 'hauteur']],
+  ['to-number', ['get', 'HAUTEUR']],
+  ['to-number', ['get', 'height']],
+  5
+];
+
+// Height-based architectural 3D shading
+const BUILDING_3D_PAINT: Record<string, any> = {
+  'fill-extrusion-color': [
+    'interpolate',
+    ['linear'],
+    REAL_HEIGHT_EXPRESSION,
+    0, '#f1f5f9',
+    6, '#cbd5e1',
+    12, '#93c5fd',
+    20, '#6366f1',
+    35, '#4338ca'
+  ],
+  'fill-extrusion-height': REAL_HEIGHT_EXPRESSION,
+  'fill-extrusion-base': 0,
+  'fill-extrusion-vertical-gradient': true,
+};
+
 const BDTOPO: React.FC<BDTOPOProps> = ({
   map,
   visible = false,
-  opacity = 0.7,
+  opacity = 0.9,
   minZoom = 12,
   maxZoom = 20,
   bdtopoLayers,
   onLoadError,
   onFeatureClick
 }) => {
-  // BDTOPO configuration using the new utility
   const config: IGNVectorTileConfig = {
     serviceType: 'bdtopo',
     sourceId: 'bdtopo-source',
@@ -22,51 +47,40 @@ const BDTOPO: React.FC<BDTOPOProps> = ({
     attribution: '© IGN'
   };
 
-  // BDTOPO building layers with multiple source-layer fallbacks for robustness
+  // 3D extruded BD TOPO building layers using real IGN hauteur attribute
   const layers: IGNLayerConfig[] = [
     {
       id: 'batiment',
-      type: 'fill',
+      type: 'fill-extrusion',
       sourceLayer: 'batiment',
-      paint: {
-        'fill-color': '#DF9C9A'
-      }
+      paint: BUILDING_3D_PAINT
     },
     {
       id: 'building',
-      type: 'fill',
+      type: 'fill-extrusion',
       sourceLayer: 'building',
-      paint: {
-        'fill-color': '#DF9C9A'
-      }
+      paint: BUILDING_3D_PAINT
     },
     {
       id: 'buildings',
-      type: 'fill',
+      type: 'fill-extrusion',
       sourceLayer: 'buildings',
-      paint: {
-        'fill-color': '#DF9C9A'
-      }
+      paint: BUILDING_3D_PAINT
     },
     {
       id: 'bati',
-      type: 'fill',
+      type: 'fill-extrusion',
       sourceLayer: 'bati',
-      paint: {
-        'fill-color': '#DF9C9A'
-      }
+      paint: BUILDING_3D_PAINT
     },
     {
       id: 'BATIMENT',
-      type: 'fill',
+      type: 'fill-extrusion',
       sourceLayer: 'BATIMENT',
-      paint: {
-        'fill-color': '#DF9C9A'
-      }
+      paint: BUILDING_3D_PAINT
     }
   ];
 
-  // Layer visibility - only show buildings layer when enabled
   const layerVisibility = {
     'batiment': bdtopoLayers?.buildings || false,
     'building': bdtopoLayers?.buildings || false,
@@ -75,7 +89,6 @@ const BDTOPO: React.FC<BDTOPOProps> = ({
     'BATIMENT': bdtopoLayers?.buildings || false
   };
 
-  // Handle feature clicks
   const handleFeatureClick = (feature: any) => {
     if (onFeatureClick) {
       const bdtopoFeature = feature as BDTOPOFeature;
@@ -84,7 +97,6 @@ const BDTOPO: React.FC<BDTOPOProps> = ({
     }
   };
 
-  // Handle load errors
   const handleLoadError = (_layerId: string, error: string) => {
     if (onLoadError) {
       const layerType: BDTOPOLayerType = 'buildings';
@@ -96,7 +108,7 @@ const BDTOPO: React.FC<BDTOPOProps> = ({
     <IGNVectorTileLayer
       map={map}
       visible={visible}
-      opacity={opacity * 0.8} // Apply the 0.8 factor from original code
+      opacity={Math.min(0.92, Math.max(0.75, opacity))}
       minZoom={minZoom}
       maxZoom={maxZoom}
       config={config}

@@ -14,7 +14,7 @@ export interface IGNVectorTileConfig {
 // Layer Configuration
 export interface IGNLayerConfig {
   id: string;
-  type: 'line' | 'fill' | 'circle' | 'symbol';
+  type: 'line' | 'fill' | 'fill-extrusion' | 'circle' | 'symbol';
   sourceLayer: string;
   paint: Record<string, any>;
   layout?: Record<string, any>;
@@ -116,6 +116,7 @@ const IGNVectorTileLayer: React.FC<IGNVectorTileProps> = ({
               // Apply opacity to paint properties
               ...(layerConfig.type === 'line' && { 'line-opacity': opacity }),
               ...(layerConfig.type === 'fill' && { 'fill-opacity': opacity }),
+              ...(layerConfig.type === 'fill-extrusion' && { 'fill-extrusion-opacity': opacity }),
               ...(layerConfig.type === 'circle' && { 'circle-opacity': opacity }),
               ...(layerConfig.type === 'symbol' && { 'text-opacity': opacity, 'icon-opacity': opacity })
             },
@@ -199,6 +200,8 @@ const IGNVectorTileLayer: React.FC<IGNVectorTileProps> = ({
           safeSetPaintProperty(map, layerId, 'line-opacity', opacity);
         } else if (layerConfig.type === 'fill') {
           safeSetPaintProperty(map, layerId, 'fill-opacity', opacity);
+        } else if (layerConfig.type === 'fill-extrusion') {
+          safeSetPaintProperty(map, layerId, 'fill-extrusion-opacity', opacity);
         } else if (layerConfig.type === 'circle') {
           safeSetPaintProperty(map, layerId, 'circle-opacity', opacity);
         } else if (layerConfig.type === 'symbol') {
